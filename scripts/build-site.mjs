@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const out = `${root}dist`;
-const SITE = ['index.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'icons'];
+const SITE = ['index.html', 'privacy.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'icons', 'admin'];
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);

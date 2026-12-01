@@ -2,6 +2,7 @@
 // Rules: never render a chapter's length, the number of chapters, a chapter's name, or any
 // mission title beyond the single one the player says they're on (blurred until tapped).
 import { I, KIND_ICON } from '../icons.js';
+import * as account from '../account.js';
 import { esc, pad, money, unlocked, owns, minChapter, chapterLen, chapterStart, chapterHasTitles, locate, gateLabel, storyDone } from '../logic.js';
 
 export const OB_STEPS = ['welcome', 'chapter', 'mission', 'cash', 'gear', 'save', 'done'];
@@ -53,7 +54,8 @@ function welcome(ob) {
       <div><b>About a minute.</b><small>Every step after this one can be skipped.</small></div></div>
   </div>
   ${nav('chapter', "Let's go")}
-  ${ob.rerun ? '' : `<label class="btn-text ob-restore">${I.upload} Restore from a save card<input type="file" accept="image/*,.json,application/json" data-import hidden></label>`}`;
+  ${ob.rerun ? '' : `${account.supported() ? `<button class="btn-text ob-restore" data-act="signIn">${I.lock} Sign in with a passkey</button>` : ''}
+  <label class="btn-text ob-restore">${I.upload} Restore from a save card<input type="file" accept="image/*,.json,application/json" data-import hidden></label>`}`;
 }
 
 // Onboarding never shows chapter titles: the stepper passes through chapters you haven't reached.

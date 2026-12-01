@@ -1,4 +1,6 @@
 import { I, KIND_ICON } from '../icons.js';
+import * as account from '../account.js';
+import * as telemetry from '../telemetry.js';
 import { BUCKETS, LOCATIONS, SLOTS, esc, money, pad, ago, gateLabel, storyDone, unlocked, owns, fuzzyFind, normText } from '../logic.js';
 
 const grab = '<div class="grab"></div>';
@@ -104,7 +106,8 @@ export const sheets = {
   },
 
   menu: (s, D, _, env) => `${grab}
-    <h3>Check Six</h3>
+    <h3 data-sheet="menu">Check Six</h3>
+    ${accountRows()}
     <ul class="group">
       <li class="tap" tabindex="0" role="button" data-act="obStart"><span class="tile t-sun">${I.pin}</span><div class="grow"><b>Find my place again</b><small>Re-run setup without spoilers</small></div>${I.chevron}</li>
       <li class="tap" tabindex="0" role="button" data-act="exportCard"><span class="tile t-aqua">${I.save}</span><div class="grow"><b>Export save card</b><small>A picture to keep in Photos. Your whole board is inside it.</small></div>${I.chevron}</li>
@@ -116,7 +119,53 @@ export const sheets = {
     <p class="foot">Data ${esc(D.meta.version)}${D.meta.status === 'placeholder' ? ' · <span class="t-warn">placeholder dataset</span>' : ''}
       · from community guides (${(D.sources || []).length} sources), may contain mistakes.
       <a href="https://github.com/jmelowry/checksix/blob/main/docs/DATA.md" target="_blank" rel="noopener" style="color:var(--gold)">Sources &amp; corrections</a><br>
-      Storage: ${env.persisted ? 'persistent' : 'best-effort. Add to your Home Screen so it sticks.'} · Stays on this device.<br>
+      Storage: ${env.persisted ? 'persistent' : 'best-effort. Add to your Home Screen so it sticks.'} · ${account.info().signedIn ? 'Also saved to your account.' : 'Stays on this device.'}<br>
+      <a href="./privacy.html" target="_blank" rel="noopener" style="color:var(--gold)">Privacy</a> ·
       Unofficial fan-made tool. Not affiliated with or endorsed by Rockstar Games or Take-Two.</p>
     <div class="sheet-actions"><button class="btn alt danger" data-act="reset">Reset board</button><button class="btn alt" data-act="closeSheet">Close</button></div>`,
+
+  deleteAccount: () => `${grab}
+    <h3>Delete account?</h3>
+    <p class="foot" style="margin-top:-6px">This permanently removes your account, its passkey record, sessions, saved board and any feedback you sent from our server. The board on this device stays. You can also delete the passkey from your password manager afterwards.</p>
+    <div class="sheet-actions">${close}<button class="btn danger-solid" data-act="deleteAccount">Delete for good</button></div>`,
+
+  conflict: (s, D, server) => {
+    const side = (b, label) => `<div class="card conflict"><small class="over">${label}</small>
+      <b class="num">${b.onboarded ? gateLabel(D, b.progress) : 'Not set up'}</b>
+      <small class="num">${money((b.cash?.bank || 0) + (b.cash?.pocket || 0) + (b.cash?.stash || 0))} · ${(b.inventory || []).length} items</small></div>`;
+    return `${grab}
+    <h3>Two different boards</h3>
+    <p class="foot" style="margin-top:-6px">Your account has a board saved from another device, and this device has its own. Which one should both use?</p>
+    <div class="grid2">${side(server.data, `Account · saved ${ago(server.updatedAt)}`)}${side(s, 'This device')}</div>
+    <div class="sheet-actions"><button class="btn alt" data-act="resolve" data-arg="device">Keep this device's</button><button class="btn" data-act="resolve" data-arg="account">Use account's</button></div>`;
+  },
+
+  feedback: () => `${grab}
+    <h3>Send feedback</h3>
+    <form data-submit="feedback">
+      <label class="field"><span>What's it about?</span><select name="kind">
+        <option value="idea">An idea</option><option value="bug">Something's broken</option><option value="data">Game data is wrong</option><option value="other">Other</option></select></label>
+      <label class="field"><span>Message</span><textarea name="message" rows="5" maxlength="2000" required placeholder="What would make Check Six better? Please don't include spoilers past where you are."></textarea></label>
+      <small class="foot">Sent with your account code and the chapter you're in, so I can follow up on data fixes. Nothing else.</small>
+      <div class="sheet-actions">${close}<button class="btn" type="submit">Send</button></div>
+    </form>`,
 };
+
+function accountRows() {
+  const a = account.info();
+  const stats = telemetry.blockedByBrowser()
+    ? '<li><span class="tile t-dim">' + I.eye + '</span><div class="grow"><b>Usage stats off</b><small>Your browser asks sites not to track, so nothing is sent.</small></div></li>'
+    : `<li class="tap" tabindex="0" role="button" data-act="toggleTelemetry"><span class="tile ${telemetry.enabled() ? 't-aqua' : 't-dim'}">${I.eye}</span>
+        <div class="grow"><b>Share anonymous usage stats</b><small>Which screens get used and how fast the app loads, as daily totals. No IDs, no cookies.</small></div>
+        <span class="tag ${telemetry.enabled() ? 'ok' : ''}">${telemetry.enabled() ? 'On' : 'Off'}</span></li>`;
+  if (!a.supported) return `<ul class="group">${stats}</ul>`;
+  const acct = a.signedIn
+    ? `<li><span class="tile t-aqua">${I.shield}</span><div class="grow"><b>Signed in · ${esc(a.handle || '')}</b>
+         <small>${a.dirty ? 'Saving changes…' : a.lastSync ? `Board saved to your account ${ago(a.lastSync)}` : 'Board saves to your account automatically'}</small></div></li>
+       <li class="tap" tabindex="0" role="button" data-act="feedback"><span class="tile t-sun">${I.star}</span><div class="grow"><b>Send feedback</b><small>Ideas, bugs or data fixes</small></div>${I.chevron}</li>
+       <li class="tap" tabindex="0" role="button" data-act="signOut"><span class="tile t-dim">${I.power}</span><div class="grow"><b>Sign out</b><small>Your board stays on this device</small></div>${I.chevron}</li>
+       <li class="tap danger" tabindex="0" role="button" data-act="confirmDelete"><span class="tile t-red">${I.x}</span><div class="grow"><b>Delete account</b></div>${I.chevron}</li>`
+    : `<li class="tap" tabindex="0" role="button" data-act="createAccount"><span class="tile t-sun">${I.shield}</span><div class="grow"><b>Save to an account</b><small>Optional. Uses a passkey (Face ID or Touch ID): no email, no password. Your board follows you to other devices.</small></div>${I.chevron}</li>
+       <li class="tap" tabindex="0" role="button" data-act="signIn"><span class="tile t-dim">${I.lock}</span><div class="grow"><b>Sign in with a passkey</b><small>Already have an account? Sending feedback needs one too.</small></div>${I.chevron}</li>`;
+  return `<ul class="group">${acct}${stats}</ul>`;
+}

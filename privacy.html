@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0A12">
+<title>Privacy · Check Six</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .doc { max-width: 640px; margin: 0 auto; padding: 24px 18px 60px; line-height: 1.55; }
+  .doc h1 { font-size: 30px; margin: 10px 0 6px; } .doc h2 { font-size: 18px; margin: 26px 0 8px; }
+  .doc p, .doc li { color: var(--text); font-size: 15px; } .doc ul { padding-left: 20px; } .doc li { margin: 4px 0; }
+  .doc .muted, .doc small { color: var(--muted); } .doc a { color: var(--gold); }
+  .doc table { width: 100%; border-collapse: collapse; font-size: 14px; } .doc td, .doc th { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--stroke); vertical-align: top; }
+</style>
+</head>
+<body>
+<main class="doc">
+  <p><a href="./">← Back to Check Six</a></p>
+  <h1>Privacy</h1>
+  <p class="muted">Last updated 1 December 2026. Check Six is an unofficial fan project run by one person (GitHub: jmelowry).</p>
+
+  <h2>The short version</h2>
+  <ul>
+    <li>Without an account, your board lives only on your device. Nothing about it is sent anywhere.</li>
+    <li>An account is optional. It uses a passkey, so there's no email, no password and no name.</li>
+    <li>Anonymous usage stats are daily totals with no ids, cookies or IP addresses. You can turn them off in the menu.</li>
+    <li>No ads, no third-party trackers, nothing sold or shared.</li>
+  </ul>
+
+  <h2>What's stored, and why</h2>
+  <table>
+    <tr><th>What</th><th>Why</th><th>Kept</th></tr>
+    <tr><td>Your board, on your device (localStorage)</td><td>It's the app.</td><td>Until you reset it or clear site data</td></tr>
+    <tr><td>Account: a random id, a short code (e.g. K7QP), your passkey's public key, sign-in times</td><td>To sign you in. Legal basis: providing the service you asked for.</td><td>Until you delete the account</td></tr>
+    <tr><td>Your board, on the server (accounts only)</td><td>To sync it between your devices.</td><td>Until you delete the account</td></tr>
+    <tr><td>Sign-in session (a cookie holding a random token; we store only its hash)</td><td>To keep you signed in. Strictly necessary.</td><td>180 days, or until you sign out</td></tr>
+    <tr><td>Feedback you send (accounts only), with your account code, the chapter you're in and the app version</td><td>To read it and fix things.</td><td>Until handled, or until you delete the account</td></tr>
+    <tr><td>Rate-limit keys: a one-way hash of your IP address mixed with a secret that changes daily</td><td>To stop bots creating accounts. Legal basis: legitimate interest in keeping the service working.</td><td>24 hours</td></tr>
+    <tr><td>Anonymous usage totals: counts per day of things like "Earn tab opened", load times, app version, chapter number, installed or browser</td><td>To see what's used and keep the app fast. Legal basis: legitimate interest. No individual can be identified from it.</td><td>About 13 months</td></tr>
+  </table>
+  <p>Usage stats are off automatically if your browser sends Do Not Track or Global Privacy Control, and you can turn them off any time in the app's menu.</p>
+
+  <h2>Who processes it</h2>
+  <p>Everything is hosted on Cloudflare (Pages, D1 database and R2 storage), which processes it on our behalf under its data processing terms. Data may be stored in the United States. Nothing is shared with anyone else.</p>
+
+  <h2>Your choices and rights</h2>
+  <ul>
+    <li><b>See or take your data:</b> the app's menu exports your board as a save card or JSON at any time.</li>
+    <li><b>Delete it:</b> Menu → Delete account removes your account, passkey record, sessions, saved board and feedback from the server immediately. Your device copy stays until you reset it.</li>
+    <li><b>Stop stats:</b> Menu → Share anonymous usage stats → Off.</li>
+    <li><b>Anything else</b> (questions, corrections, a copy of what's held for your account): open an issue at <a href="https://github.com/jmelowry/checksix/issues">github.com/jmelowry/checksix</a>, or use Send feedback in the app. If you're in the EU or UK you can also complain to your data protection authority.</li>
+  </ul>
+  <p class="muted">Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.</p>
+</main>
+</body>
+</html>

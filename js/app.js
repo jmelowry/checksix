@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import { earn } from './views/earn.js';
-import { pay, simulate, catalogItem, fuzzyFind, normText, earnMethods, unseenEarn, missablesPending, elapsed, esc, money, pad, storyDone, gateLabel, maxChapter, minChapter, chapterLen, locate } from './logic.js';
+import { pay, simulate, catalogItem, fuzzyFind, normText, earnMethods, unseenEarn, missablesPending, elapsed, esc, money, pad, storyDone, gateLabel, chapterFor, maxChapter, minChapter, chapterLen, locate } from './logic.js';
 import { openSheet, closeSheet, toast } from './ui.js';
 import { header, tabbar } from './views/header.js';
 import { onboarding, newOnboarding, OB_STEPS } from './views/onboarding.js';
@@ -9,6 +9,9 @@ import { locker } from './views/locker.js';
 import { vault } from './views/vault.js';
 import { sheets, addSuggestions, addable } from './views/sheets.js';
 import { encodeCard, decodeCard } from './savecard.js';
+import * as account from './account.js';
+import * as telemetry from './telemetry.js';
+import { VERSION } from './version.js';
 
 let D;
 const ui = { tab: 'ops', lockerView: 'inventory', ob: null, earnSort: 'type', earnNew: new Set() };
@@ -23,7 +26,14 @@ function tick() {
 setInterval(tick, 1000);
 
 function render() {
+  const t0 = performance.now();
+  renderInner();
+  telemetry.time('render', performance.now() - t0);
+}
+
+function renderInner() {
   const s = store.get();
+  telemetry.setContext({ chapter: s.onboarded ? chapterFor(D, s.progress).id : 0 });
   if (!s.onboarded && !ui.ob) ui.ob = newOnboarding(s, D);
   document.body.classList.toggle('ob-mode', !!ui.ob);
   if (ui.ob) {
@@ -81,12 +91,14 @@ const actions = {
       ui.earnNew = new Set(s.seenEarn.length ? unseenEarn(s, D) : []);
       store.quiet((st) => { st.seenEarn = [...new Set([...st.seenEarn, ...unseenEarn(st, D)])]; });
     }
+    telemetry.count(`tab:${t}`);
     ui.tab = t; closeSheet(); render(); window.scrollTo(0, 0);
   },
-  earnSort: (k) => { ui.earnSort = k; render(); },
-  lockerView: (v) => { ui.lockerView = v; render(); },
+  earnSort: (k) => { telemetry.count(`sort:${k}`); ui.earnSort = k; render(); },
+  lockerView: (v) => { telemetry.count(`view:${v}`); ui.lockerView = v; render(); },
   sheet: (arg) => {
     const [name, n] = arg.split(':');
+    telemetry.count(`sheet:${name}`);
     openSheet(sheets[name](store.get(), D, n && +n, env));
   },
   closeSheet,
@@ -112,7 +124,7 @@ const actions = {
       if (delta > 0) st.hygiene.missions += 1;
     }, delta > 0 ? `Finished a story mission → ${storyDone(D, p) ? 'story complete' : gateLabel(D, p)}` : 'Rolled progress back one mission');
   },
-  mood: (m) => store.update((s) => { s.mood = m; }),
+  mood: (m) => { telemetry.count(`mood:${m}`); store.update((s) => { s.mood = m; }); },
 
   startRun: (id) => {
     const pb = earnMethods(store.get(), D).find((p) => p.id === id);
@@ -208,12 +220,67 @@ const actions = {
   },
   exportJSON: () => download(new Blob([store.snapshot()], { type: 'application/json' }), stampName('json')),
   install: async () => { env.installEvt?.prompt(); closeSheet(); },
+
+  // ----- optional passkey account -----
+  createAccount: async () => {
+    try {
+      const handle = await account.createAccount();
+      telemetry.count('feature:accountCreated');
+      refreshMenu();
+      toast(`Account created (${handle}). Your board now saves automatically.`);
+    } catch (e) { passkeyError(e); }
+  },
+  signIn: async () => {
+    try {
+      const r = await account.signIn();
+      telemetry.count('feature:signIn');
+      if (r === 'pulled') { ui.ob = null; closeSheet(); render(); toast('Signed in. Board loaded from your account.'); }
+      else if (r === 'pushed') { refreshMenu(); toast('Signed in. This board is now saved to your account.'); }
+    } catch (e) { passkeyError(e); }
+  },
+  signOut: async () => {
+    await account.signOut();
+    refreshMenu();
+    toast('Signed out. Your board stays on this device.');
+  },
+  confirmDelete: () => openSheet(sheets.deleteAccount()),
+  deleteAccount: async () => {
+    try {
+      await account.deleteAccount();
+      closeSheet();
+      toast('Account deleted. Your board stays on this device.');
+    } catch (e) { toast(e.message); }
+  },
+  resolve: async (choice) => {
+    const server = pendingConflict;
+    pendingConflict = null;
+    closeSheet();
+    if (!server) return;
+    await account.resolve(choice, server);
+    ui.ob = null; render();
+    toast(choice === 'account' ? 'Loaded the board from your account' : 'Saved this device\'s board to your account');
+  },
+  toggleTelemetry: () => { telemetry.setEnabled(!telemetry.enabled()); refreshMenu(); },
+  feedback: () => openSheet(sheets.feedback(store.get(), D)),
   reset: () => {
     if (!confirm('Wipe the whole board on this device? Export a save card first if unsure.')) return;
     closeSheet();
     store.reset();
   },
 };
+
+let pendingConflict = null;
+function onConflict(server) {
+  pendingConflict = server;
+  openSheet(sheets.conflict(store.get(), D, server));
+}
+function refreshMenu() {
+  if (document.querySelector('#sheet [data-sheet="menu"]')) openSheet(sheets.menu(store.get(), D, null, env));
+}
+function passkeyError(e) {
+  if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') return toast('Cancelled');
+  toast(e?.message || 'Passkey failed');
+}
 
 // Add sheet helpers (the sheet is static HTML; only the suggestion list re-renders while typing).
 const addForm = () => document.querySelector('#sheet .add-form');
@@ -269,6 +336,15 @@ const forms = {
     store.update((s) => stampSlot(s, n, f.tag, f.bucket), `Saved to slot ${pad(n)}${f.tag ? ` · ${f.tag}` : ''}`);
     toast(`Slot ${pad(n)} stamped`);
   },
+  feedback: (f) => {
+    const text = (f.message || '').trim();
+    if (text.length < 3) { toast('Write a little more first'); return false; }
+    fetch('/api/feedback', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: text.slice(0, 2000), kind: f.kind, chapter: chapterFor(D, store.get().progress).id, v: VERSION }) })
+      .then(async (r) => toast(r.ok ? 'Thanks! Feedback sent.' : (await r.json().catch(() => ({}))).error || 'Could not send feedback'))
+      .catch(() => toast('Offline. Try again when connected.'));
+    telemetry.count('feature:feedback');
+  },
   ritual: (f) => {
     const adv = +f.advance || 0;
     store.update((s) => {
@@ -301,6 +377,7 @@ function bind() {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled || !actions[b.dataset.act]) return;
     e.preventDefault();
+    if (!['tab', 'sheet', 'earnSort', 'lockerView', 'mood', 'closeSheet'].includes(b.dataset.act)) telemetry.count(`act:${b.dataset.act}`);
     actions[b.dataset.act](b.dataset.arg);
   });
   document.addEventListener('keydown', (e) => {
@@ -335,11 +412,16 @@ function bind() {
 }
 
 async function boot() {
+  const t0 = performance.now();
   D = await (await fetch('./data/game-data.json', { cache: 'no-cache' })).json();
+  telemetry.time('data', performance.now() - t0);
   store.load();
   store.subscribe(render);
   bind();
   render();
+  telemetry.time('boot', performance.now());
+  telemetry.start();
+  account.init({ store, onChange: refreshMenu, onConflict });
   env.persisted = (await navigator.storage?.persisted?.()) || (await navigator.storage?.persist?.()) || false;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW failed', e));
 }

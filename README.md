@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://check-six.pages.dev/"><b>Open the app →</b></a>
-  &nbsp;·&nbsp; Works offline &nbsp;·&nbsp; Installs to your home screen &nbsp;·&nbsp; No account, no tracking
+  &nbsp;·&nbsp; Works offline &nbsp;·&nbsp; Installs to your home screen &nbsp;·&nbsp; No account needed
 </p>
 
 <p align="center">
@@ -42,6 +42,7 @@ It's opinionated and fairly niche. It isn't a guide or a walkthrough, and it won
 - **Savings goals.** The cash widget tracks your next Family Savings goal, including the bonuses for hitting them in time.
 - **Locker.** Your inventory and where everything actually is, which garage bay each car is in (with a warning when two share one), and a what-if cart for purchases.
 - **Save cards.** Back up your whole board as a picture in your Photos app, and restore by choosing it again. No files to manage.
+- **Optional account.** Sign in with a passkey (Face ID or Touch ID, no email or password) and your board follows you between devices. Signed-in players can send feedback from the menu.
 
 ## Where the game data comes from
 
@@ -55,17 +56,21 @@ Open **[check-six.pages.dev](https://check-six.pages.dev/)**, then:
 - **iPhone:** Safari → Share → *Add to Home Screen*
 - **Android:** Chrome → ⋮ → *Install app*
 
-Everything stays on your device. There's no backend and no analytics.
+Without an account, your board stays on your device. An account is optional and passkey-only, and stores your board so it can sync. The app also sends anonymous usage totals (which screens get used, load times) with no IDs or cookies; you can turn that off in the menu, and it's off if your browser sends Do Not Track or Global Privacy Control. Details are in the [privacy page](https://check-six.pages.dev/privacy.html).
 
 ## Run it locally
 
-No build step and no dependencies: plain HTML, CSS and ES modules, hosted on Cloudflare Pages. The game data isn't in this repo, so a fresh clone runs the tests (Node 22.13+) but not the app with real data.
+The app is plain HTML, CSS and ES modules with no build step. It's hosted on Cloudflare Pages, with Pages Functions for accounts, sync, feedback and stats, a D1 database, and R2 for the game data. The only package is `@simplewebauthn/server`, for verifying passkeys. The game data isn't in this repo, so a fresh clone runs the tests (Node 22.13+) but not the app with real data.
 
 ```bash
-npm test        # logic tests; the real-data check is skipped without data.sql
-npm run dev     # wrangler pages dev, http://localhost:8788 (needs the data in local R2)
-npm run deploy  # copy the app files into dist/ and deploy to Pages
+npm test          # logic tests; the real-data check is skipped without data.sql
+npm run dev       # wrangler pages dev, http://localhost:8788 (local D1 + R2)
+npm run deploy    # copy the app files into dist/ and deploy to Pages
+npm run stats     # anonymous usage summary from D1
+npm run db:migrate  # apply migrations/ to the live D1 database
 ```
+
+There's an admin console at `/admin/`. It uses the same passkey sign-in, and only account IDs in the `ADMIN_USER_IDS` secret can use it.
 
 Design notes and trade-offs are in [DECISIONS.md](DECISIONS.md).
 

@@ -9,3 +9,4 @@ data/checksix.db
 data/game-data.json
 .wrangler/
 dist/
+.dev.vars

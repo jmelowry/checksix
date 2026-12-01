@@ -10,6 +10,11 @@
     "data:pull": "CLOUDFLARE_ACCOUNT_ID=4fbe9cff374d93367d1415a0b29db945 wrangler r2 object get checksix-data/source/data.sql --file data/data.sql --remote && npm run data",
     "dev": "npm run build && wrangler pages dev",
     "deploy": "npm run build && CLOUDFLARE_ACCOUNT_ID=4fbe9cff374d93367d1415a0b29db945 wrangler pages deploy --project-name check-six --branch main",
-    "build": "node scripts/build-site.mjs"
+    "build": "node scripts/build-site.mjs",
+    "stats": "CLOUDFLARE_ACCOUNT_ID=4fbe9cff374d93367d1415a0b29db945 node scripts/stats.mjs",
+    "db:migrate": "CLOUDFLARE_ACCOUNT_ID=4fbe9cff374d93367d1415a0b29db945 wrangler d1 migrations apply checksix --remote"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "14.1.0"
   }
 }

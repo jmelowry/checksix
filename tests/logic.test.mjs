@@ -176,3 +176,9 @@ test('service worker precaches every app module, so the app works offline', asyn
   ];
   for (const f of files) assert.ok(sw.includes(`'${f}'`), `${f} missing from sw.js SHELL`);
 });
+
+test('app version and service worker cache name match', async () => {
+  const { VERSION } = await import('../js/version.js');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes(`const CACHE = '${VERSION}'`), 'bump js/version.js and sw.js together');
+});

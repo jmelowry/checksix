@@ -1,0 +1,204 @@
+/* catbus-ui: classic black-and-white Mac. 1px black rules, hard shadows,
+   striped title bars, a dithered desktop. Colour appears only in content
+   (a photo, a video, a chart), never in the chrome.
+   Extracted from yt (k3s-cluster/docker/yt). Copy this file into a project;
+   add app-specific rules at the bottom, reusing the tokens. */
+:root {
+  --ink: #000;
+  --paper: #fff;
+  --dim: #555;
+  --ui: Geneva, "Lucida Grande", Verdana, "DejaVu Sans", sans-serif;
+  --chrome: "ChicagoFLF", Chicago, Charcoal, Geneva, "Lucida Grande", Verdana, sans-serif;
+  --mono: Monaco, Menlo, "DejaVu Sans Mono", monospace;
+  --shadow: 2px 2px 0 var(--ink);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 13px/1.45 var(--ui);
+  /* The desktop: one black pixel in every 4×4, a light grey at a distance. */
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Crect width='1' height='1' fill='%23000'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23000'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+  min-height: 100vh;
+}
+a { color: inherit; text-decoration: none; }
+p a, li a, .link { text-decoration: underline; }
+h1, h2, h3 { margin: 0; font-weight: 700; }
+.dim { color: var(--dim); }
+code, pre, kbd { font-family: var(--mono); font-size: 11px; }
+::selection { background: var(--ink); color: var(--paper); }
+img.mono { filter: grayscale(1) contrast(1.15); }
+
+/* ── menu bar: <details> pull-downs, so it fits a phone ─────────────── */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  height: 26px; padding: 0 8px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--ink);
+  font: 700 13px/26px var(--chrome);
+}
+.menubar { display: flex; height: 100%; }
+.menu { position: relative; }
+.menu > summary, .menu-title {
+  display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
+  list-style: none; cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.menu > summary::-webkit-details-marker { display: none; }
+.menu[open] > summary { background: var(--ink); color: var(--paper); }
+@media (hover: hover) { .menu-title:hover { background: var(--ink); color: var(--paper); } }
+.menu-title:active { background: var(--ink); color: var(--paper); }
+.menu-panel {
+  position: absolute; left: 0; top: 26px; z-index: 30;
+  min-width: 190px; max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 60px); overflow-y: auto;
+  padding: 3px 0; background: var(--paper);
+  border: 1px solid var(--ink); box-shadow: var(--shadow);
+  font: 13px/1 var(--chrome); font-weight: 400;
+}
+.menu.align-right .menu-panel { left: auto; right: 0; }
+.menu-panel a, .menu-panel button {
+  display: flex; justify-content: space-between; gap: 18px; align-items: baseline;
+  width: 100%; padding: 6px 14px 6px 22px; position: relative;
+  font: inherit; color: var(--ink); text-align: left; white-space: nowrap;
+  background: none; border: 0; border-radius: 0; min-width: 0; cursor: pointer; box-shadow: none;
+}
+.menu-panel .dim { font-size: 11px; }
+.menu-panel a:hover, .menu-panel button:hover, .menu-panel a:active, .menu-panel button:active,
+.menu-panel a:focus-visible, .menu-panel button:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
+.menu-panel a:hover .dim, .menu-panel a:active .dim { color: var(--paper); }
+.menu-panel .checked::before, .menu-panel [aria-pressed="true"]::before { content: "✓"; position: absolute; left: 7px; }
+.menu-panel hr { border: 0; border-top: 1px dotted var(--ink); margin: 3px 0; }
+
+main { padding: 24px 16px 56px; max-width: 1400px; margin: 0 auto; }
+main.narrow { max-width: 760px; }
+
+/* ── windows ─────────────────────────────────────────────────────────── */
+.window {
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  box-shadow: var(--shadow);
+}
+.window + .window { margin-top: 24px; }
+.titlebar {
+  position: relative;
+  height: 20px; margin: 0 1px;
+  display: flex; align-items: center; justify-content: center;
+  border-bottom: 1px solid var(--ink);
+  background: repeating-linear-gradient(var(--paper) 0 3px, var(--ink) 3px 4px);
+  background-clip: content-box;
+  padding: 3px 0;
+}
+.titlebar h1 {
+  font: 700 13px/1 var(--chrome);
+  background: var(--paper); padding: 0 8px;
+  max-width: calc(100% - 60px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.closebox {
+  position: absolute; left: 8px; top: 4px;
+  width: 12px; height: 12px; background: var(--paper); border: 1px solid var(--ink);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.closebox:hover { background: var(--ink); }
+.win-body { padding: 18px; }
+.win-body > :first-child { margin-top: 0; }
+
+/* ── text blocks ─────────────────────────────────────────────────────── */
+.section {
+  font: 700 13px/1 var(--chrome);
+  margin: 26px 0 12px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--ink);
+}
+.section.with-link { display: flex; justify-content: space-between; align-items: baseline; }
+.section.with-link a { font: 12px var(--ui); font-weight: 400; }
+.section.with-link a:hover { text-decoration: underline; }
+.flash {
+  margin: 0 0 16px; padding: 8px 12px;
+  background: var(--paper); border: 1px solid var(--ink); box-shadow: var(--shadow);
+}
+.flash.err::before { content: "⚠︎ "; }
+.empty { color: var(--dim); padding: 40px 0; text-align: center; }
+.empty h1 { color: var(--ink); font-size: 15px; margin-bottom: 8px; }
+.empty a { text-decoration: underline; }
+.about { margin-top: 16px; border: 1px solid var(--ink); padding: 10px 12px; }
+.about summary { cursor: pointer; font-weight: 700; }
+.about p { white-space: pre-line; margin: 10px 0 0; overflow-wrap: anywhere; }
+
+/* ── controls ────────────────────────────────────────────────────────── */
+.btn, button {
+  display: inline-block;
+  font: 13px/1 var(--chrome); color: var(--ink);
+  padding: 5px 14px; min-width: 64px; text-align: center;
+  border: 1px solid var(--ink); border-radius: 6px; background: var(--paper); cursor: pointer;
+}
+.btn:active, button:active { background: var(--ink); color: var(--paper); }
+button.default, .btn.default { box-shadow: 0 0 0 1px var(--paper), 0 0 0 3px var(--ink); }
+button.small, .btn.small { padding: 3px 8px; min-width: 0; font-size: 11px; }
+button:disabled { opacity: .5; cursor: default; }
+input:not([type=checkbox]):not([type=radio]), textarea, select {
+  font: 13px var(--ui); color: var(--ink); background: var(--paper);
+  border: 1px solid var(--ink); border-radius: 0; padding: 5px 7px; width: 100%;
+}
+select { font-family: var(--chrome); width: auto; padding: 3px 6px; }
+input:focus, textarea:focus, select:focus { outline: none; box-shadow: inset 0 0 0 1px var(--ink); }
+input[type=checkbox], input[type=radio] {
+  appearance: none; width: 12px; height: 12px; margin: 0;
+  border: 1px solid var(--ink); background: var(--paper); display: inline-grid; place-items: center;
+}
+input[type=radio] { border-radius: 50%; }
+input[type=checkbox]:checked::after { content: "✕"; font-size: 10px; line-height: 1; }
+input[type=radio]:checked::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+label.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field > span { font: 12px var(--chrome); }
+
+/* ── layout ──────────────────────────────────────────────────────────── */
+.panel { border: 1px solid var(--ink); padding: 14px; margin: 0 0 18px; }
+.panel h2 { font: 700 13px/1 var(--chrome); margin-bottom: 12px; }
+.panel pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.inline { display: flex; gap: 10px; align-items: center; }
+.inline > input { flex: 1; min-width: 0; }
+.actions { display: flex; gap: 10px; }
+.stack > button, .actions button { align-self: flex-start; }
+.grid { display: grid; gap: 24px 18px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.card { min-width: 0; } /* a grid item otherwise widens to its longest unbroken line */
+.card .frame { border: 1px solid var(--ink); aspect-ratio: 4 / 3; overflow: hidden; }
+.card .frame img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.15); }
+.card:hover .frame { box-shadow: var(--shadow); }
+.card:hover .frame img { filter: none; }
+.card h3 { font-size: 13px; margin-top: 8px; }
+.card:hover h3 { text-decoration: underline; }
+.card p { margin: 2px 0 0; font-size: 11px; color: var(--dim); }
+
+/* lists and tables: rules, not boxes */
+.list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ink); }
+.list li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px dotted var(--ink); }
+.list li > :first-child { flex: 1; min-width: 0; }
+.list a:hover { text-decoration: underline; }
+.select-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ink); max-height: 320px; overflow-y: auto; }
+.select-list a { display: flex; justify-content: space-between; gap: 12px; padding: 3px 8px; }
+.select-list li.on a, .select-list a:hover { background: var(--ink); color: var(--paper); }
+.select-list li.on .dim, .select-list a:hover .dim { color: var(--paper); }
+table { border-collapse: collapse; width: 100%; }
+th { font: 700 12px var(--chrome); text-align: left; border-bottom: 1px solid var(--ink); padding: 4px 8px; }
+td { padding: 4px 8px; border-bottom: 1px dotted var(--ink); vertical-align: top; }
+tr:hover td { background: var(--ink); color: var(--paper); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 600px) {
+  main { padding: 12px 8px 40px; }
+  .win-body { padding: 12px; }
+  .grid { grid-template-columns: 1fr 1fr; gap: 16px 10px; }
+  .inline { flex-wrap: wrap; }
+  .inline > input { flex-basis: 100%; }
+}
+
+/* iOS zooms the page into any field whose text is under 16px, and does not
+   zoom back out. Touch screens get 16px fields; desktop keeps the 13px look.
+   Last in the file so it outranks the rules above at equal specificity. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]), textarea, select { font-size: 16px; }
+}

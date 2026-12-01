@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · Check Six</title>
+<link rel="stylesheet" href="catbus.css">
+<link rel="stylesheet" href="admin.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='1' width='14' height='14' fill='white' stroke='black'/><path d='M8 4v4' stroke='black'/><circle cx='8' cy='8' r='5' fill='none' stroke='black'/></svg>">
+</head>
+<body>
+<header class="top">
+  <nav class="menubar" aria-label="Menu">
+    <details class="menu">
+      <summary>Admin</summary>
+      <div class="menu-panel">
+        <a href="/" target="_blank" rel="noopener">Open the app</a>
+        <a href="https://github.com/jmelowry/checksix" target="_blank" rel="noopener">Repository</a>
+        <hr>
+        <a href="#" data-act="signout">Sign out</a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary>View</summary>
+      <div class="menu-panel">
+        <a href="#overview" data-view>Overview</a>
+        <a href="#usage" data-view>Usage</a>
+        <a href="#feedback" data-view>Feedback<span id="fb-badge"></span></a>
+        <a href="#users" data-view>Users</a>
+        <hr>
+        <a href="#maintenance" data-view>Maintenance…</a>
+      </div>
+    </details>
+  </nav>
+</header>
+<main>
+  <p class="flash" id="flash" hidden></p>
+  <div class="window">
+    <div class="titlebar"><a class="closebox" href="/" aria-label="Back to the app"></a><h1 id="title">Admin</h1></div>
+    <div class="win-body" id="body"><p class="dim">Loading…</p></div>
+  </div>
+</main>
+<script src="menus.js"></script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

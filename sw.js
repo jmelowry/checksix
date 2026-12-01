@@ -1,9 +1,9 @@
 // Network-first with cache fallback: always fresh while developing or online,
 // fully usable offline. Bump CACHE on release to drop old entries.
-const CACHE = 'checksix-v0.9.0';
+const CACHE = 'checksix-v1.0.0'; // keep in sync with js/version.js
 const SHELL = [
   './', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/store.js', './js/logic.js', './js/ui.js', './js/savecard.js', './js/icons.js',
+  './js/app.js', './js/store.js', './js/version.js', './js/telemetry.js', './js/account.js', './js/passkey.js', './js/logic.js', './js/ui.js', './js/savecard.js', './js/icons.js',
   './js/views/header.js', './js/views/ops.js', './js/views/locker.js',
   './js/views/vault.js', './js/views/sheets.js', './js/views/onboarding.js', './js/views/earn.js', './js/views/runbtn.js',
   './data/game-data.json',
@@ -24,7 +24,9 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  // API calls (account, board sync, stats) always go to the network and are never cached.
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin')) return;
   e.respondWith(
     fetch(req, { cache: 'no-cache' })
       .then((res) => {

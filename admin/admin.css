@@ -1,0 +1,17 @@
+/* Check Six admin: app-specific rules on top of catbus.css, from its tokens only. */
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.stat { border: 1px solid var(--ink); box-shadow: var(--shadow); padding: 10px 12px; }
+.stat b { display: block; font: 700 22px/1.1 var(--chrome); }
+.stat span { color: var(--dim); }
+.bar { display: inline-block; height: 9px; border: 1px solid var(--ink); background: var(--ink); vertical-align: middle; }
+.table-wrap { overflow-x: auto; margin-bottom: 18px; }
+td.msg { white-space: pre-wrap; max-width: 520px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.toolbar .dim { margin-left: auto; }
+#fb-badge:not(:empty) { margin-left: 4px; padding: 0 4px; border: 1px solid var(--ink); }
+.tag { border: 1px solid var(--ink); padding: 0 4px; font: 11px var(--chrome); white-space: nowrap; }
+.tag.new { background: var(--ink); color: var(--paper); }
+code { font: 12px var(--mono); word-break: break-all; }
+/* Feedback rows: text gets the width; actions drop below it on phones. */
+#body .list li { flex-wrap: wrap; align-items: flex-start; }
+#body .list li > div:first-child { flex: 1 1 280px; min-width: 0; }

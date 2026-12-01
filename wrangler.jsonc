@@ -3,6 +3,9 @@
   "name": "check-six",
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "checksix", "database_id": "e11fbac5-e8b5-4738-9b38-8efc1601acbd", "migrations_dir": "migrations" }
+  ],
   "r2_buckets": [
     { "binding": "DATA", "bucket_name": "checksix-data" }
   ]
