@@ -43,9 +43,9 @@ const shell = (ob, body) => `
 function welcome(ob) {
   return `
   <div class="ob-hero">
-    <div class="ob-glyph">${I.ops}</div>
-    <h1>${ob.rerun ? 'Find your place again' : 'Field Ops'}</h1>
-    <p>Your off-screen co-pilot for cash, gear and saves.</p>
+    <div class="ob-glyph">${I.six}</div>
+    <h1>${ob.rerun ? 'Find your place again' : 'Check Six'}</h1>
+    <p>Watches your back in GTA VI: cash, gear, saves and cutoffs.</p>
   </div>
   <div class="ob-card">
     <div class="ob-promise"><span class="tile t-aqua">${I.lock}</span>
@@ -102,7 +102,7 @@ function mission(ob, D) {
   </div>
   ${atEnd ? `<p class="ob-safe">That's the whole chapter, so we'll put you at the start of whatever comes next.</p>` : ''}
   ${nav('cash', 'Lock it in')}
-  <p class="ob-safe">Not sure? Pick the lower number. Being placed too early is always spoiler-safe, and you can tap <b>+1 Mission</b> later.</p>`;
+  <p class="ob-safe">Not sure? Pick the lower number. Being placed too early is always spoiler-safe, and you can tap <b>Mission done</b> later.</p>`;
 }
 
 function walkDone(ob, D) {

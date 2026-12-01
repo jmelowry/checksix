@@ -7,9 +7,10 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#g)"/>
-  <g fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round">
-    <circle cx="256" cy="256" r="104"/>
-    <path d="M256 96v70M256 346v70M96 256h70M346 256h70"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round">
+    <circle cx="256" cy="256" r="150" stroke-width="26"/>
+    <path d="M256 138v26M374 256h-26M138 256h26" stroke-width="20"/>
+    <path d="M256 256v124" stroke-width="30"/>
   </g>
-  <circle cx="256" cy="256" r="30" fill="#fff"/>
+  <circle cx="256" cy="256" r="28" fill="#fff"/>
 </svg>

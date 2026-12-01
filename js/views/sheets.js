@@ -48,7 +48,7 @@ export const sheets = {
   },
 
   menu: (s, D, _, env) => `${grab}
-    <h3>Field Ops</h3>
+    <h3>Check Six</h3>
     <ul class="group">
       <li class="tap" tabindex="0" role="button" data-act="obStart"><span class="tile t-sun">${I.pin}</span><div class="grow"><b>Find my place again</b><small>Re-run setup without spoilers</small></div>${I.chevron}</li>
       <li class="tap" tabindex="0" role="button" data-act="exportCard"><span class="tile t-aqua">${I.save}</span><div class="grow"><b>Export save card</b><small>A picture to keep in Photos. Your whole board is inside it.</small></div>${I.chevron}</li>
@@ -58,6 +58,7 @@ export const sheets = {
       ${env.canInstall ? `<li class="tap" tabindex="0" role="button" data-act="install"><span class="tile t-sun">${I.plus}</span><div class="grow"><b>Install app</b></div>${I.chevron}</li>` : ''}
     </ul>
     <p class="foot">Data ${esc(D.meta.version)}${D.meta.status === 'placeholder' ? ' · <span class="t-warn">placeholder dataset</span>' : ''}<br>
-      Storage: ${env.persisted ? 'persistent' : 'best-effort. Add to your Home Screen so it sticks.'} · Stays on this device.</p>
+      Storage: ${env.persisted ? 'persistent' : 'best-effort. Add to your Home Screen so it sticks.'} · Stays on this device.<br>
+      Unofficial fan-made tool. Not affiliated with or endorsed by Rockstar Games or Take-Two.</p>
     <div class="sheet-actions"><button class="btn alt danger" data-act="reset">Reset board</button><button class="btn alt" data-act="closeSheet">Close</button></div>`,
 };

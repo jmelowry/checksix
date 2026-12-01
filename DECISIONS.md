@@ -1,4 +1,4 @@
-# Decisions — Leonida Field Ops
+# Decisions — Check Six
 
 v1 answers to the spec's §6 open items. Each one is a default, picked to ship a working v0.1 quickly. Change them here first if you want something different.
 
@@ -15,9 +15,9 @@ v1 answers to the spec's §6 open items. Each one is a default, picked to ship a
 ## Other calls made while building
 
 - **Playbook earnings go to pocket cash, not the bank.** A finished run makes you *more* exposed, so the pre-flight check and the cash bar then push you to bank it. That is the safety loop the spec describes. Flip `completeRun` in `js/app.js` if you'd rather credit the bank directly.
-- **Persistence uses `localStorage`** (one JSON blob, key `lfo.state.v1`), plus `navigator.storage.persist()`. The state is tiny. IndexedDB can come later if photos or OCR captures get stored.
+- **Persistence uses `localStorage`** (one JSON blob, key `checksix.state.v1`, with a fallback read of the pre-rename key `lfo.state.v1`), plus `navigator.storage.persist()`. The state is tiny. IndexedDB can come later if photos or OCR captures get stored.
 - **The service worker is network-first with a cache fallback.** Local development never serves stale files, and the app still works fully offline. Bump `CACHE` in `sw.js` when you release.
-- **Backups are save-card PNGs, not JSON files.** On iOS a PNG goes straight into Photos and comes back through the photo picker, so you never have to deal with the Files app. The bottom of the card is a grid of cells, one bit per 6px cell, holding `LFO1 | flags | len | crc32 | deflate-raw(state JSON)`. A board with some data in it comes to about 1 KB of payload. Tested: lossless round trip, a half-size resize, and JPEG re-encoding at quality 60 and 85 all decode correctly. Crops and screenshots of the card won't decode. JSON export is still there as a fallback.
+- **Backups are save-card PNGs, not JSON files.** On iOS a PNG goes straight into Photos and comes back through the photo picker, so you never have to deal with the Files app. The bottom of the card is a grid of cells, one bit per 6px cell, holding `CHK6 | flags | len | crc32 | deflate-raw(state JSON)`. A board with some data in it comes to about 1 KB of payload. Tested: lossless round trip, a half-size resize, and JPEG re-encoding at quality 60 and 85 all decode correctly. Crops and screenshots of the card won't decode. JSON export is still there as a fallback.
   - *Why not a QR code:* one QR holds at most about 2.9 KB, and we'd need a library to read it back, because Safari has no `BarcodeDetector`. Scanning it with the iPhone camera would open Safari, which keeps separate storage from the installed PWA. QR could come back later as a phone-to-phone transfer.
 - **Onboarding finds your place without spoilers.** It runs on first launch, and "Find my place again" in the ⋯ menu re-runs it. The steps are chapter, then mission, then cash, gear and latest save; everything after the chapter question can be skipped. You only step forward through things you've already played:
   - The chapter stepper never shows how many chapters exist.

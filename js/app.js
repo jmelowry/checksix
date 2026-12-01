@@ -60,7 +60,7 @@ function download(blob, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-const stampName = (ext) => `field-ops-${new Date().toISOString().slice(0, 10)}.${ext}`;
+const stampName = (ext) => `checksix-${new Date().toISOString().slice(0, 10)}.${ext}`;
 
 const actions = {
   tab: (t) => {
@@ -154,7 +154,7 @@ const actions = {
       s.progress = p;
       s.cash = { bank: +ob.bank || 0, pocket: +ob.pocket || 0, stash: 0 };
       ob.gear.forEach((id) => { const c = catalogItem(D, id, p); if (c) s.inventory.push(newItem(c)); });
-      if (ob.slot) stampSlot(s, ob.slot, ob.tag || 'Set up in Field Ops');
+      if (ob.slot) stampSlot(s, ob.slot, ob.tag || 'Set up in Check Six');
       else if (!ob.rerun) s.hygiene = { runs: 0, missions: 0, lastSaveAt: null, lastSlot: null };
       s.onboarded = true;
     }, `Placed at ${storyDone(D, p) ? 'story complete' : gateLabel(D, p)}`);
@@ -168,7 +168,7 @@ const actions = {
       const blob = await encodeCard(store.get(), D);
       const file = new File([blob], stampName('png'), { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Field Ops save card' });
+        await navigator.share({ files: [file], title: 'Check Six save card' });
       } else {
         download(blob, file.name);
       }

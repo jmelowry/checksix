@@ -2,6 +2,8 @@
 const s = (p) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 
 export const I = {
+  // Brand mark: a watch face with the hand on 6 o'clock ("check six" = watch your back).
+  six: s('<circle cx="12" cy="12" r="9"/><path d="M12 12v6.2"/><path d="M12 3.6v1.6M20.4 12h-1.6M3.6 12h1.6"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'),
   ops: s('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
   locker: s('<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M3 10h18M10 14h4"/>'),
   vault: s('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M12 8v1.5M12 14.5V16M8 12h1.5M14.5 12H16"/>'),

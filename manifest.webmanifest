@@ -1,7 +1,7 @@
 {
-  "name": "Leonida Field Ops",
-  "short_name": "Field Ops",
-  "description": "Offline tactical co-pilot: cash exposure, loadouts, save hygiene and spoiler-gated planning.",
+  "name": "Check Six",
+  "short_name": "Check Six",
+  "description": "Unofficial, spoiler-free GTA VI companion: watches your cash, saves and cutoffs, and shows every way to earn.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

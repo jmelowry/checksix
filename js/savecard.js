@@ -1,7 +1,7 @@
 // Save card: a PNG whose lower half is a grid of cells encoding the state bytes.
 // One bit per cell (dark / mint), 6px cells. Read back by sampling cell centres,
 // scaled by image width, so it survives PNG round-trips and moderate resizing.
-// Frame: "LFO1" | flags u8 (1 = deflate-raw) | length u32 | crc32 u32 | payload
+// Frame: "CHK6" (older cards: "LFO1") | flags u8 (1 = deflate-raw) | length u32 | crc32 u32 | payload
 import { money, gateLabel, storyDone, exposure } from './logic.js';
 
 const W = 1080, CARD_H = 560, CELL = 6, MARGIN = 30;
@@ -30,7 +30,7 @@ async function frame(state) {
   const body = canZip ? await pipe(raw, CompressionStream) : raw;
   const out = new Uint8Array(HEADER + body.length);
   const dv = new DataView(out.buffer);
-  out.set([76, 70, 79, 49]); // LFO1
+  out.set([67, 72, 75, 54]); // CHK6
   dv.setUint8(4, canZip ? 1 : 0);
   dv.setUint32(5, body.length);
   dv.setUint32(9, crc32(body));
@@ -47,7 +47,7 @@ function drawCard(ctx, s, D, h) {
   ctx.fillRect(0, 0, W, 12);
   ctx.fillStyle = '#E8EAF0';
   ctx.font = '800 44px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText('LEONIDA FIELD OPS', 60, 110);
+  ctx.fillText('CHECK SIX', 60, 110);
   ctx.fillStyle = '#8A90A2';
   ctx.font = '500 28px ui-sans-serif, system-ui, sans-serif';
   ctx.fillText(`SAVE CARD · ${new Date().toLocaleString()}`, 60, 160);
@@ -69,7 +69,7 @@ function drawCard(ctx, s, D, h) {
   });
   ctx.fillStyle = '#8A90A2';
   ctx.font = '500 22px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText('Restore: Field Ops → ⋯ → Restore… → pick this image. Don\'t crop or screenshot it.', 60, CARD_H - 30);
+  ctx.fillText('Restore: Check Six → ⋯ → Restore… → pick this image. Don\'t crop or screenshot it.', 60, CARD_H - 30);
 }
 
 export async function encodeCard(s, D) {
@@ -115,7 +115,7 @@ export async function decodeCard(blob) {
     return out;
   };
   const head = readBytes(0, HEADER);
-  if (String.fromCharCode(...head.slice(0, 4)) !== 'LFO1') throw new Error('Not a Field Ops save card');
+  if (!['CHK6', 'LFO1'].includes(String.fromCharCode(...head.slice(0, 4)))) throw new Error('Not a Check Six save card');
   const dv = new DataView(head.buffer);
   const len = dv.getUint32(5);
   const body = readBytes(HEADER, len);

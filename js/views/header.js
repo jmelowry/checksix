@@ -19,7 +19,7 @@ export function header(s, D) {
   const pct = ex.total ? Math.round((ex.prot / ex.total) * 100) : 100;
   return `
   <div class="appbar">
-    <div class="appid"><span class="glyph">${I.ops}</span>Field Ops</div>
+    <div class="appid"><span class="glyph">${I.six}</span>Check Six</div>
     <button class="round" data-act="sheet" data-arg="ritual" aria-label="End session">${I.power}</button>
     <button class="round" data-act="sheet" data-arg="menu" aria-label="Menu">${I.more}</button>
   </div>
@@ -36,7 +36,7 @@ export function header(s, D) {
     <button class="w w-save lvl-${hy.level}" data-act="tab" data-arg="vault" aria-label="Save health: ${hy.label}">
       <span class="w-label">Saves</span>
       <span class="ring-wrap">${ring(hy.level)}<span class="ring-ico">${I.save}</span></span>
-      <span class="w-sub">${hy.label.toLowerCase()}</span>
+      <span class="w-sub">${hy.label}</span>
     </button>
   </div>
   <button class="w w-cash" data-act="sheet" data-arg="cash" aria-label="Edit cash">

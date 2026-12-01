@@ -73,7 +73,9 @@ export function hygiene(s, D) {
   const score = runs + missions * 2;
   let level = score === 0 ? 'ok' : score <= 2 ? 'warn' : 'crit';
   if (score > 0 && cutoffImminent(D, s.progress)) level = 'crit';
-  const label = score === 0 ? (s.hygiene.lastSaveAt ? 'ANCHORED' : 'NO SAVE YET') : `${missions}M · ${runs}R SINCE SAVE`;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const since = [missions && plural(missions, 'mission'), runs && plural(runs, 'run')].filter(Boolean).join(', ');
+  const label = score === 0 ? (s.hygiene.lastSaveAt ? 'Anchored' : 'No save yet') : `${since} since save`;
   return { level: s.hygiene.lastSaveAt || score ? level : 'warn', label, score };
 }
 

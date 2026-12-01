@@ -1,58 +1,72 @@
-# Leonida Field Ops
+<p align="center">
+  <img src="icons/icon-192.png" width="88" alt="Check Six icon: a watch face with the hand on six">
+</p>
 
-A local-first PWA that works as an off-screen tactical co-pilot for GTA VI. It tracks cash exposure, loadouts built from gear you own, save hygiene across the 15 manual slots, and cutoff warnings. A hard spoiler firewall hides anything past your story progress.
+<h1 align="center">Check Six</h1>
 
-No build step, no dependencies, no backend. Plain ES modules served as static files.
+<p align="center">
+  <b>A spoiler-free second-screen app for GTA VI that watches your back.</b><br>
+  It tracks cash you haven't banked, saves you haven't made, points of no return you're about to cross,<br>
+  and ways to make money you forgot existed.
+</p>
 
-## Run locally
+<p align="center">
+  <a href="https://jmelowry.github.io/checksix/"><b>Open the app →</b></a>
+  &nbsp;·&nbsp; Works offline &nbsp;·&nbsp; Installs to your home screen &nbsp;·&nbsp; No account, no tracking
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/ops.jpg" width="200" alt="Ops: story progress, save health, protected vs exposed cash, tonight's top play">
+  <img src="docs/screenshots/earn.jpg" width="200" alt="Earn: every unlocked way to make money, with never-tried and new badges">
+  <img src="docs/screenshots/vault.jpg" width="200" alt="Vault: the 15 manual save slots, grouped by purpose">
+  <img src="docs/screenshots/onboarding.jpg" width="200" alt="Onboarding: finding your place without spoilers">
+</p>
+
+---
+
+## Why this exists
+
+I built this for the way I play. I lose track of cash I haven't banked, I overwrite a save I needed, and I forget whole ways of making money exist (I never did stick-ups in GTA V, so I never think of them). I keep it open on my phone next to the TV.
+
+It's opinionated and fairly niche. It isn't a guide or a walkthrough, and it won't tell you how to beat anything. If you play the same way, it might help you too.
+
+## What it does
+
+- **Spoiler wall.** Set how far you are in the story and the app hides everything past that point. Future missions, unlocks and anything a mission locks behind it never appear, not even as a count.
+- **Finds your place without spoilers.** Starting mid-game? Setup asks which chapter you're in and how far you've got, without naming anything you haven't reached.
+- **Earn.** Every way to make money you've unlocked so far, with $/hour, heat and the gear it needs. Methods you've never tried get flagged, and ones that just unlocked get a "New" badge.
+- **Ops.** Pick a mood for the session (stealth, balanced, high heat…) and get a few plays that fit it. There's also a pre-flight check (armor, cash banked, save made) and a loadout built only from gear you own.
+- **Vault.** A plan for the 15 manual save slots: chapter anchors, pre-mission checkpoints and sandbox forks. It warns you one mission before a point of no return.
+- **Locker.** Where your rare guns, cars and tools actually are, which garage bay each car is in (with a warning when two share one), and a what-if cart for purchases.
+- **Save cards.** Back up your whole board as a picture in your Photos app, and restore by choosing it again. No files to manage.
+
+## ⚠️ Early days: the game data is placeholder
+
+The app's mechanics work, but `data/game-data.json` currently holds **made-up sample data**: mission counts, cutoffs, prices and payouts are invented to exercise the features. I'm filling in real data as I play. Corrections are very welcome as PRs, and [docs/DATA.md](docs/DATA.md) explains the format. Please keep contributions spoiler-safe.
+
+## Use it on your phone
+
+Open **[jmelowry.github.io/checksix](https://jmelowry.github.io/checksix/)**, then:
+- **iPhone:** Safari → Share → *Add to Home Screen*
+- **Android:** Chrome → ⋮ → *Install app*
+
+Everything stays on your device. There's no backend and no analytics.
+
+## Run it locally
+
+No build step and no dependencies: plain HTML, CSS and ES modules.
 
 ```bash
-npm run serve
+npm run serve   # http://localhost:8080
+npm test        # logic tests (Node 22+)
 ```
 
-Then open http://localhost:8080. The service worker works on `localhost`, so you can test offline mode and installing the app here too. To try it on a phone on the same Wi-Fi, run `python3 -m http.server 8080` (it binds to all interfaces) and open `http://<mac-ip>:8080`. Off localhost, browsers only enable service workers and install over HTTPS, so expect those two to stay off on a LAN IP until the app is on GitHub Pages.
+Design notes and trade-offs are in [DECISIONS.md](DECISIONS.md).
 
-```bash
-npm test
-```
+## Disclaimer
 
-Runs the unit tests for the pure logic (spoiler gating, playbook ranking, simulate, pay order). It needs Node 22+.
+Unofficial fan project. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. *Grand Theft Auto* is a trademark of Take-Two Interactive.
 
-## Layout
+## License
 
-```
-index.html              app shell
-manifest.webmanifest    PWA manifest (all paths relative, so it also works under /<repo>/ on GH Pages)
-sw.js                   network-first + offline cache; bump CACHE on release
-css/app.css             Neo-Vice Tactical theme
-js/app.js               boot, actions, forms, event delegation
-js/store.js             state shape + localStorage persistence
-js/logic.js             pure derivations; every data query goes through `unlocked()`
-js/savecard.js          PNG save-card encode/decode
-js/views/*.js           header, ops, locker, vault, sheets (template-string renderers)
-data/game-data.json     ⚠ placeholder dataset; replace with curated entries
-tests/                  node:test unit tests
-DECISIONS.md            v1 answers to the spec's open questions
-```
-
-## Game data
-
-`data/game-data.json` is **placeholder data for exercising the mechanics**. The mission counts, cutoffs, prices and unlock points in it are not real game facts. Here's how to curate it:
-
-- `missions[]` can take an optional `title`. If every mission in a chapter has a title, onboarding switches from "how many have you finished?" to a one-at-a-time walk-through, where each title stays blurred until the player taps to reveal it.
-- `missions[]` lists the story missions in order. The progress counter is "missions completed", so `missions[progress]` is the mission you're on. Set `ponr: true` on a mission to trigger the amber radar while you're on it.
-- `catalog[]`, `playbooks[]` and `rules[]` each take `unlock: N`. The entry stays invisible until N story missions are done.
-- Playbooks also feed the **Earn** tab, which lists every unlocked way to make money regardless of mood. Give each one a `category` (Stick-ups, Robberies, Vehicle boosting…). Set `"repeatable": false` on one-offs such as story missions so they're left out of the "best rate" and "never tried" nudges.
-- Playbook `requires` and `recommends` accept `slot:<sidearm|primary|heavy|melee>`, `kind:<vehicle|tool>`, or a catalog id.
-
-## Deploying to GitHub Pages (later)
-
-Every path is already relative, and `.nojekyll` is in place. Push the repo, then set Pages to deploy from the default branch root. Before each release, bump `CACHE` in `sw.js`.
-
-## Backlog
-
-- OCR on pause and save screens (Tesseract.js), and hold-to-speak voice capture
-- Separate Jason and Lucia boards (add a `who` field)
-- Multi-step turn planning in Simulate
-- QR phone-to-phone transfer
-- Real curated dataset with a spoiler-safe naming review
+[MIT](LICENSE)

@@ -1,5 +1,6 @@
 // Single JSON blob in localStorage. Everything else derives from it.
-const KEY = 'lfo.state.v1';
+const KEY = 'checksix.state.v1';
+const LEGACY_KEYS = ['lfo.state.v1']; // pre-rename builds
 const BUCKETS = (i) => (i < 3 ? 'anchor' : i < 11 ? 'checkpoint' : 'fork');
 
 export const defaults = () => ({
@@ -30,7 +31,7 @@ function merge(obj) {
 
 export function load() {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY) ?? LEGACY_KEYS.map((k) => localStorage.getItem(k)).find(Boolean);
     if (raw) state = merge(JSON.parse(raw));
   } catch (e) {
     console.warn('state load failed, starting fresh', e);
@@ -66,7 +67,7 @@ export function replace(obj) {
 
 export function importJSON(text) {
   const obj = JSON.parse(text);
-  if (!obj || obj.v !== 1 || !Array.isArray(obj.saves)) throw new Error('Not a Field Ops v1 export');
+  if (!obj || obj.v !== 1 || !Array.isArray(obj.saves)) throw new Error('Not a Check Six v1 export');
   replace(obj);
 }
 
