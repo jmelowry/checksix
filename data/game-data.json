@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "version": "0.1.0-placeholder",
+    "status": "placeholder",
+    "note": "Mechanics-testing data only. Mission counts, unlock points, prices and names are NOT verified game facts. Replace with curated entries. 'unlock' = number of story missions completed before the entry may appear in the UI.",
+    "pocket_limit": 5000
+  },
+  "chapters": [
+    { "id": 0, "name": "Prologue" },
+    { "id": 1, "name": "Chapter 1" },
+    { "id": 2, "name": "Chapter 2" },
+    { "id": 3, "name": "Chapter 3" },
+    { "id": 4, "name": "Chapter 4" },
+    { "id": 5, "name": "Chapter 5" }
+  ],
+  "missions": [
+    { "chapter": 0 }, { "chapter": 0 }, { "chapter": 0, "ponr": true },
+    { "chapter": 1 }, { "chapter": 1 }, { "chapter": 1 }, { "chapter": 1 }, { "chapter": 1 }, { "chapter": 1, "ponr": true },
+    { "chapter": 2 }, { "chapter": 2 }, { "chapter": 2 }, { "chapter": 2 }, { "chapter": 2 }, { "chapter": 2, "ponr": true },
+    { "chapter": 3 }, { "chapter": 3 }, { "chapter": 3 }, { "chapter": 3 }, { "chapter": 3 }, { "chapter": 3, "ponr": true },
+    { "chapter": 4 }, { "chapter": 4 }, { "chapter": 4 }, { "chapter": 4 }, { "chapter": 4 }, { "chapter": 4, "ponr": true },
+    { "chapter": 5 }, { "chapter": 5 }, { "chapter": 5 }, { "chapter": 5 }, { "chapter": 5 }
+  ],
+  "catalog": [
+    { "id": "w-pistol", "kind": "weapon", "slot": "sidearm", "name": "Service Pistol", "tier": 1, "price": 1500, "unlock": 0 },
+    { "id": "w-heavy-pistol", "kind": "weapon", "slot": "sidearm", "name": "Heavy Pistol", "tier": 2, "price": 4500, "unlock": 4 },
+    { "id": "w-knife", "kind": "weapon", "slot": "melee", "name": "Knife", "tier": 1, "price": 300, "unlock": 0 },
+    { "id": "w-bat", "kind": "weapon", "slot": "melee", "name": "Bat", "tier": 1, "price": 150, "unlock": 0 },
+    { "id": "w-shotgun", "kind": "weapon", "slot": "primary", "name": "Pump Shotgun", "tier": 2, "price": 6500, "unlock": 2 },
+    { "id": "w-smg", "kind": "weapon", "slot": "primary", "name": "Compact SMG", "tier": 2, "price": 8000, "unlock": 3 },
+    { "id": "w-carbine", "kind": "weapon", "slot": "primary", "name": "Carbine Rifle", "tier": 3, "price": 18000, "unlock": 9 },
+    { "id": "w-marksman", "kind": "weapon", "slot": "primary", "name": "Marksman Rifle", "tier": 3, "price": 26000, "unlock": 15 },
+    { "id": "w-launcher", "kind": "weapon", "slot": "heavy", "name": "Grenade Launcher", "tier": 3, "price": 45000, "unlock": 16 },
+    { "id": "w-rocket", "kind": "weapon", "slot": "heavy", "name": "Rocket Launcher", "tier": 4, "price": 90000, "unlock": 22 },
+    { "id": "t-scanner", "kind": "tool", "name": "Plate Scanner", "tier": 1, "price": 7500, "unlock": 3 },
+    { "id": "t-keycloner", "kind": "tool", "name": "Key Cloner", "tier": 2, "price": 12000, "unlock": 5 },
+    { "id": "t-dyejammer", "kind": "tool", "name": "Dye Pack Jammer", "tier": 3, "price": 20000, "unlock": 10 },
+    { "id": "v-sedan", "kind": "vehicle", "name": "Mid Sedan", "tier": 1, "price": 15000, "unlock": 0 },
+    { "id": "v-bike", "kind": "vehicle", "name": "Street Bike", "tier": 2, "price": 18000, "unlock": 3 },
+    { "id": "v-muscle", "kind": "vehicle", "name": "Muscle Coupe", "tier": 2, "price": 42000, "unlock": 6 },
+    { "id": "v-gt", "kind": "vehicle", "name": "Sports GT", "tier": 3, "price": 95000, "unlock": 12 },
+    { "id": "p-garage", "kind": "property", "name": "1-Car Garage", "tier": 1, "price": 35000, "unlock": 5 },
+    { "id": "p-safehouse", "kind": "property", "name": "Safehouse Upgrade", "tier": 2, "price": 60000, "unlock": 11 }
+  ],
+  "playbooks": [
+    { "id": "pb-store", "name": "Corner-Store Stick-Up", "moods": ["heat", "balanced"], "unlock": 0, "minutes": 10, "heat": 3, "payout": [1500, 4000], "requires": ["slot:sidearm"], "recommends": ["w-shotgun"], "note": "Fast cash, short heat. Bank it before the next one." },
+    { "id": "pb-story", "name": "Push the Story", "moods": ["story"], "unlock": 0, "minutes": 30, "heat": 3, "payout": [5000, 15000], "requires": [], "recommends": [], "note": "Next story mission. Run pre-flight first. No replays." },
+    { "id": "pb-joyride", "name": "Scout Drive", "moods": ["sandbox", "stealth"], "unlock": 0, "minutes": 20, "heat": 1, "payout": [0, 1000], "requires": [], "recommends": ["t-scanner"], "note": "Low-stakes drive to mark targets and garages for later." },
+    { "id": "pb-stash", "name": "Stash Sweep", "moods": ["stealth", "balanced", "sandbox"], "unlock": 2, "minutes": 25, "heat": 1, "payout": [2000, 8000], "requires": [], "recommends": [], "missable": true, "note": "Collect hidden stashes. Missable past chapter cutoffs." },
+    { "id": "pb-boost", "name": "Quiet Boost", "moods": ["stealth", "balanced"], "unlock": 3, "minutes": 15, "heat": 1, "payout": [3000, 6000], "requires": ["t-scanner"], "recommends": ["t-keycloner"], "note": "Scan, lift, deliver. Store nothing in a bay you care about." },
+    { "id": "pb-favor", "name": "Street Favor", "moods": ["balanced", "story"], "unlock": 5, "minutes": 15, "heat": 2, "payout": [4000, 9000], "requires": ["kind:vehicle"], "recommends": [], "missable": true, "note": "Contact favors. Expire at the chapter cutoff." },
+    { "id": "pb-flip", "name": "Hot-Car Flip", "moods": ["balanced", "heat"], "unlock": 6, "minutes": 15, "heat": 3, "payout": [6000, 12000], "requires": ["kind:vehicle"], "recommends": ["t-keycloner"], "note": "Move a hot car before the tracker matters." },
+    { "id": "pb-armored", "name": "Armored Truck Hit", "moods": ["heat"], "unlock": 10, "minutes": 20, "heat": 5, "payout": [15000, 40000], "requires": ["slot:primary", "kind:vehicle"], "recommends": ["t-dyejammer", "w-launcher"], "note": "Big payout, full heat. Armor up and anchor-save first." },
+    { "id": "pb-prep", "name": "Bank Job Prep", "moods": ["heat", "balanced"], "unlock": 14, "minutes": 35, "heat": 4, "payout": [20000, 50000], "requires": ["t-keycloner", "slot:primary"], "recommends": ["t-dyejammer"], "missable": true, "note": "Multi-step setup. Missable once the chapter closes." }
+  ],
+  "rules": [
+    { "id": "garage-discount", "type": "min_bank", "amount": 100000, "unlock": 5, "label": "$100k banked keeps the garage discount (unverified)" }
+  ]
+}

@@ -1,0 +1,168 @@
+// Pure derivations over (state, data). No DOM, no storage: unit-testable in node.
+
+export const MOODS = [
+  { id: 'stealth', label: 'Low-Risk Stealth' },
+  { id: 'balanced', label: 'Balanced Opportunist' },
+  { id: 'heat', label: 'High-Heat Stick-Ups' },
+  { id: 'story', label: 'Story Progression' },
+  { id: 'sandbox', label: 'Free-Roam Sandbox' },
+];
+export const LOCATIONS = { person: 'On Person', trunk: 'Car Trunk', locker: 'Safehouse Locker', garage: 'Garage Bay' };
+export const SLOTS = [
+  { id: 'sidearm', label: 'Sidearm' },
+  { id: 'primary', label: 'Primary' },
+  { id: 'heavy', label: 'Heavy' },
+  { id: 'melee', label: 'Melee' },
+];
+export const BUCKETS = { anchor: 'Chapter anchors', checkpoint: 'Pre-mission checkpoints', fork: 'Sandbox forks' };
+
+// ---------- formatting ----------
+export const money = (n) => '$' + Math.round(n || 0).toLocaleString('en-US');
+export const pad = (n) => String(n).padStart(2, '0');
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export function ago(ts, now = Date.now()) {
+  if (!ts) return 'never';
+  const m = Math.round((now - ts) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
+}
+
+// ---------- spoiler firewall ----------
+// Every catalog/playbook/rule query goes through here. unlock = missions completed.
+export const unlocked = (items, progress) => (items || []).filter((i) => (i.unlock ?? 0) <= progress);
+export const catalogItem = (D, id, progress) => unlocked(D.catalog, progress).find((c) => c.id === id) || null;
+
+export const nextMission = (D, p) => D.missions[p] || null;
+export const storyDone = (D, p) => p >= D.missions.length;
+export function chapterFor(D, p) {
+  const m = D.missions[Math.min(p, D.missions.length - 1)];
+  return D.chapters.find((c) => c.id === m.chapter);
+}
+// 1-based index of mission p+1 inside its chapter (the mission you're "on").
+export function missionInChapter(D, p) {
+  const idx = Math.min(p, D.missions.length - 1);
+  const ch = D.missions[idx].chapter;
+  return D.missions.slice(0, idx + 1).filter((m) => m.chapter === ch).length;
+}
+export const gateLabel = (D, p) => `CH ${chapterFor(D, p).id} · M ${pad(missionInChapter(D, p))}`;
+// Radar looks exactly one mission ahead and never further.
+export const cutoffImminent = (D, p) => !!nextMission(D, p)?.ponr;
+
+// ---------- board gauges ----------
+export function exposure(s, D) {
+  const limit = D.meta.pocket_limit ?? 5000;
+  const prot = s.cash.bank;
+  const exp = s.cash.pocket + s.cash.stash;
+  const level = exp > limit * 4 ? 'crit' : exp > limit ? 'warn' : 'ok';
+  return { prot, exp, total: prot + exp, level, limit };
+}
+
+export function hygiene(s, D) {
+  const { runs, missions } = s.hygiene;
+  const score = runs + missions * 2;
+  let level = score === 0 ? 'ok' : score <= 2 ? 'warn' : 'crit';
+  if (score > 0 && cutoffImminent(D, s.progress)) level = 'crit';
+  const label = score === 0 ? (s.hygiene.lastSaveAt ? 'ANCHORED' : 'NO SAVE YET') : `${missions}M · ${runs}R SINCE SAVE`;
+  return { level: s.hygiene.lastSaveAt || score ? level : 'warn', label, score };
+}
+
+// ---------- ownership & playbooks ----------
+export const owns = (s, ref) => s.inventory.some((i) => i.ref === ref);
+export function has(s, req) {
+  const [k, v] = req.split(':');
+  if (k === 'slot') return s.inventory.some((i) => i.kind === 'weapon' && i.slot === v);
+  if (k === 'kind') return s.inventory.some((i) => i.kind === v);
+  return owns(s, req);
+}
+export function reqLabel(D, req, p) {
+  const [k, v] = req.split(':');
+  if (k === 'slot') return `a ${v} weapon`;
+  if (k === 'kind') return `a ${v}`;
+  return catalogItem(D, req, p)?.name || '[locked gear]';
+}
+
+export function rankPlaybooks(s, D) {
+  return unlocked(D.playbooks, s.progress)
+    .filter((pb) => pb.moods.includes(s.mood))
+    .map((pb) => {
+      const missing = (pb.requires || []).filter((r) => !has(s, r));
+      const gaps = (pb.recommends || []).filter((id) => catalogItem(D, id, s.progress) && !owns(s, id));
+      const mid = Math.round((pb.payout[0] + pb.payout[1]) / 2);
+      return { ...pb, missable: !!pb.missable, missing, gaps, ready: !missing.length, mid, rate: mid / pb.minutes };
+    })
+    .sort((a, b) => b.ready - a.ready || b.missable - a.missable || b.rate - a.rate);
+}
+
+export function loadout(s) {
+  const weapons = s.inventory.filter((i) => i.kind === 'weapon');
+  const picks = SLOTS.map((sl) => ({
+    ...sl,
+    item: weapons.filter((w) => w.slot === sl.id).sort((a, b) => (b.tier || 0) - (a.tier || 0))[0] || null,
+  }));
+  const vehicle = s.inventory
+    .filter((i) => i.kind === 'vehicle')
+    .sort((a, b) => (a.status === 'hot') - (b.status === 'hot') || (b.tier || 0) - (a.tier || 0))[0] || null;
+  return { picks, vehicle, tools: s.inventory.filter((i) => i.kind === 'tool') };
+}
+
+export function preflight(s, D) {
+  const ex = exposure(s, D);
+  const heavyInLocker = s.inventory.filter((i) => i.kind === 'weapon' && i.slot === 'heavy' && i.location === 'locker');
+  return [
+    { id: 'armor', label: 'Armor & meds stocked', ok: s.armor === 'ready' && s.meds === 'ready', fix: 'restock', fixLabel: 'Restocked' },
+    { id: 'heavy', label: 'Heavy weapons out of the locker', ok: !heavyInLocker.length, detail: heavyInLocker.map((i) => i.name).join(', '), fix: 'moveHeavy', fixLabel: 'Moved to trunk' },
+    { id: 'cash', label: 'Pocket cash banked', ok: ex.exp <= ex.limit, detail: ex.exp ? `${money(ex.exp)} exposed` : '', fix: 'depositAll', fixLabel: 'Deposited' },
+    { id: 'save', label: 'Anchor save dropped', ok: hygiene(s, D).level === 'ok', detail: s.hygiene.lastSlot ? `Last: slot ${pad(s.hygiene.lastSlot)}, ${ago(s.hygiene.lastSaveAt)}` : '', fix: 'gotoVault', fixLabel: 'Open vault' },
+  ];
+}
+
+// Vehicles sharing a bay = storing one overwrites the other.
+export function bayConflicts(s) {
+  const byBay = {};
+  s.inventory.filter((i) => i.kind === 'vehicle' && i.bay).forEach((v) => (byBay[v.bay] ||= []).push(v));
+  return Object.entries(byBay).filter(([, vs]) => vs.length > 1).map(([bay, vs]) => ({ bay, names: vs.map((v) => v.name) }));
+}
+
+// ---------- what-if ----------
+export function simulate(s, D) {
+  const p = s.progress;
+  const items = s.wishlist.map((id) => catalogItem(D, id, p)).filter(Boolean);
+  const picked = items.filter((i) => s.simPicks.includes(i.id));
+  const cost = picked.reduce((t, i) => t + i.price, 0);
+  const liquid = s.cash.bank + s.cash.pocket + s.cash.stash;
+  const bankAfter = s.cash.bank - cost;
+  const shortfall = Math.max(0, cost - liquid);
+  const warnings = unlocked(D.rules, p)
+    .filter((r) => r.type === 'min_bank' && s.cash.bank >= r.amount && bankAfter < r.amount)
+    .map((r) => `Drops below ${money(r.amount)}: ${r.label}`);
+  const wishTotal = items.reduce((t, i) => t + i.price, 0);
+  return { items, picked, cost, liquid, bankAfter, shortfall, warnings, wishShortfall: Math.max(0, wishTotal - liquid), wishTotal };
+}
+
+export function fundingRoutes(s, D, shortfall) {
+  if (shortfall <= 0) return [];
+  return rankPlaybooks(s, D)
+    .filter((p) => p.ready && p.mid > 0)
+    .sort((a, b) => b.missable - a.missable || b.rate - a.rate)
+    .slice(0, 3)
+    .map((p) => ({ ...p, runs: Math.ceil(shortfall / p.mid) }));
+}
+
+// Pay from bank first, then pocket, then stash.
+export function pay(cash, amount) {
+  let left = amount;
+  for (const k of ['bank', 'pocket', 'stash']) {
+    const take = Math.min(cash[k], left);
+    cash[k] -= take;
+    left -= take;
+  }
+  return left; // >0 means unaffordable
+}
+
+// Suggest the slot to overwrite next in a bucket: first empty, else oldest.
+export function suggestSlot(s, bucket) {
+  const inB = s.saves.filter((x) => x.bucket === bucket);
+  return inB.find((x) => !x.stamp) || [...inB].sort((a, b) => a.stamp.at - b.stamp.at)[0] || null;
+}

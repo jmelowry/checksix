@@ -1,0 +1,55 @@
+// npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as L from '../js/logic.js';
+import { defaults } from '../js/store.js';
+
+const D = JSON.parse(readFileSync(new URL('../data/game-data.json', import.meta.url)));
+const state = (over = {}) => ({ ...defaults(), ...over });
+
+test('spoiler firewall hides anything past progress', () => {
+  const at0 = L.unlocked(D.catalog, 0).map((c) => c.id);
+  assert.ok(at0.includes('w-pistol'));
+  assert.ok(!at0.includes('w-rocket'));
+  assert.equal(L.catalogItem(D, 'w-rocket', 0), null);
+  assert.ok(L.catalogItem(D, 'w-rocket', 22));
+});
+
+test('playbook gaps never surface locked gear', () => {
+  const s = state({ progress: 10, mood: 'heat', inventory: [{ kind: 'weapon', slot: 'primary' }, { kind: 'vehicle' }] });
+  const armored = L.rankPlaybooks(s, D).find((p) => p.id === 'pb-armored');
+  assert.ok(armored.ready);
+  assert.deepEqual(armored.gaps, ['t-dyejammer']); // launcher unlocks at 16
+});
+
+test('cutoff radar fires only on the PONR mission itself', () => {
+  const ponrIdx = D.missions.findIndex((m) => m.ponr);
+  assert.equal(L.cutoffImminent(D, ponrIdx - 1), false);
+  assert.equal(L.cutoffImminent(D, ponrIdx), true);
+});
+
+test('gate labels are chapter-relative', () => {
+  assert.equal(L.gateLabel(D, 0), 'CH 0 · M 01');
+  assert.equal(L.gateLabel(D, 3), 'CH 1 · M 01');
+});
+
+test('exposure levels and pay order', () => {
+  const s = state({ cash: { bank: 1000, pocket: 6000, stash: 0 } });
+  assert.equal(L.exposure(s, D).level, 'warn');
+  const cash = { bank: 1000, pocket: 500, stash: 500 };
+  assert.equal(L.pay(cash, 1800), 0);
+  assert.deepEqual(cash, { bank: 0, pocket: 0, stash: 200 });
+});
+
+test('simulate warns when a purchase crosses a bank threshold', () => {
+  const s = state({ progress: 12, cash: { bank: 120000, pocket: 0, stash: 0 }, wishlist: ['v-gt'], simPicks: ['v-gt'] });
+  const r = L.simulate(s, D);
+  assert.equal(r.bankAfter, 25000);
+  assert.equal(r.warnings.length, 1);
+});
+
+test('bay conflicts detected', () => {
+  const s = state({ inventory: [{ kind: 'vehicle', bay: '2', name: 'A' }, { kind: 'vehicle', bay: '2', name: 'B' }] });
+  assert.deepEqual(L.bayConflicts(s), [{ bay: '2', names: ['A', 'B'] }]);
+});
