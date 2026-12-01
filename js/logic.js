@@ -3,16 +3,16 @@
 export const MOODS = [
   { id: 'stealth', label: 'Low-Risk Stealth' },
   { id: 'balanced', label: 'Balanced Opportunist' },
-  { id: 'heat', label: 'High-Heat Stick-Ups' },
+  { id: 'heat', label: 'High-Heat Jobs' },
   { id: 'story', label: 'Story Progression' },
   { id: 'sandbox', label: 'Free-Roam Sandbox' },
 ];
 export const LOCATIONS = { person: 'On Person', trunk: 'Car Trunk', locker: 'Safehouse Locker', garage: 'Garage Bay' };
 export const SLOTS = [
-  { id: 'sidearm', label: 'Sidearm' },
-  { id: 'primary', label: 'Primary' },
-  { id: 'heavy', label: 'Heavy' },
-  { id: 'melee', label: 'Melee' },
+  { id: 'light', label: 'Light' },
+  { id: 'main', label: 'Main' },
+  { id: 'special', label: 'Special' },
+  { id: 'backup', label: 'Backup' },
 ];
 export const BUCKETS = { anchor: 'Chapter anchors', checkpoint: 'Pre-mission checkpoints', fork: 'Sandbox forks' };
 
@@ -83,13 +83,13 @@ export function hygiene(s, D) {
 export const owns = (s, ref) => s.inventory.some((i) => i.ref === ref);
 export function has(s, req) {
   const [k, v] = req.split(':');
-  if (k === 'slot') return s.inventory.some((i) => i.kind === 'weapon' && i.slot === v);
+  if (k === 'slot') return s.inventory.some((i) => i.kind === 'gear' && i.slot === v);
   if (k === 'kind') return s.inventory.some((i) => i.kind === v);
   return owns(s, req);
 }
 export function reqLabel(D, req, p) {
   const [k, v] = req.split(':');
-  if (k === 'slot') return `a ${v} weapon`;
+  if (k === 'slot') return `${v} gear`;
   if (k === 'kind') return `a ${v}`;
   return catalogItem(D, req, p)?.name || '[locked gear]';
 }
@@ -123,11 +123,11 @@ export function rankPlaybooks(s, D) {
     .sort((a, b) => b.ready - a.ready || b.missable - a.missable || b.rate - a.rate);
 }
 
-export function loadout(s) {
-  const weapons = s.inventory.filter((i) => i.kind === 'weapon');
+export function kit(s) {
+  const gear = s.inventory.filter((i) => i.kind === 'gear');
   const picks = SLOTS.map((sl) => ({
     ...sl,
-    item: weapons.filter((w) => w.slot === sl.id).sort((a, b) => (b.tier || 0) - (a.tier || 0))[0] || null,
+    item: gear.filter((w) => w.slot === sl.id).sort((a, b) => (b.tier || 0) - (a.tier || 0))[0] || null,
   }));
   const vehicle = s.inventory
     .filter((i) => i.kind === 'vehicle')
@@ -137,10 +137,10 @@ export function loadout(s) {
 
 export function preflight(s, D) {
   const ex = exposure(s, D);
-  const heavyInLocker = s.inventory.filter((i) => i.kind === 'weapon' && i.slot === 'heavy' && i.location === 'locker');
+  const specialStored = s.inventory.filter((i) => i.kind === 'gear' && i.slot === 'special' && i.location === 'locker');
   return [
-    { id: 'armor', label: 'Armor & meds stocked', ok: s.armor === 'ready' && s.meds === 'ready', fix: 'restock', fixLabel: 'Restocked' },
-    { id: 'heavy', label: 'Heavy weapons out of the locker', ok: !heavyInLocker.length, detail: heavyInLocker.map((i) => i.name).join(', '), fix: 'moveHeavy', fixLabel: 'Moved to trunk' },
+    { id: 'supplies', label: 'Supplies stocked', ok: s.supplies === 'ready', fix: 'restock', fixLabel: 'Restocked' },
+    { id: 'special', label: 'Special gear out of storage', ok: !specialStored.length, detail: specialStored.map((i) => i.name).join(', '), fix: 'moveSpecial', fixLabel: 'Moved to trunk' },
     { id: 'cash', label: 'Pocket cash banked', ok: ex.exp <= ex.limit, detail: ex.exp ? `${money(ex.exp)} exposed` : '', fix: 'depositAll', fixLabel: 'Deposited' },
     { id: 'save', label: 'Anchor save dropped', ok: hygiene(s, D).level === 'ok', detail: s.hygiene.lastSlot ? `Last: slot ${pad(s.hygiene.lastSlot)}, ${ago(s.hygiene.lastSaveAt)}` : '', fix: 'gotoVault', fixLabel: 'Open vault' },
   ];

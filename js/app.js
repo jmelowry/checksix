@@ -95,10 +95,10 @@ const actions = {
   completeRun: (id) => {
     const pb = earnMethods(store.get(), D).find((p) => p.id === id);
     if (!pb) return;
-    withUndo(`+${money(pb.mid)} to pocket · armor needs refill`, (s) => {
+    withUndo(`+${money(pb.mid)} to pocket · supplies need a refill`, (s) => {
       s.cash.pocket += pb.mid;
       s.tried = { ...s.tried, [id]: (s.tried[id] || 0) + 1 };
-      s.armor = 'refill';
+      s.supplies = 'refill';
       s.hygiene.runs += 1;
     }, `Ran ${pb.name} (+${money(pb.mid)} est.)`);
   },
@@ -107,10 +107,10 @@ const actions = {
     s.simPicks = s.simPicks.filter((x) => s.wishlist.includes(x));
   }),
 
-  restock: () => store.update((s) => { s.armor = 'ready'; s.meds = 'ready'; }, 'Restocked armor & meds'),
-  moveHeavy: () => store.update((s) => {
-    s.inventory.filter((i) => i.slot === 'heavy' && i.location === 'locker').forEach((i) => { i.location = 'trunk'; });
-  }, 'Moved heavy weapons to trunk'),
+  restock: () => store.update((s) => { s.supplies = 'ready'; }, 'Restocked supplies'),
+  moveSpecial: () => store.update((s) => {
+    s.inventory.filter((i) => i.slot === 'special' && i.location === 'locker').forEach((i) => { i.location = 'trunk'; });
+  }, 'Moved special gear to trunk'),
   depositAll: () => {
     const s = store.get();
     const amt = s.cash.pocket + s.cash.stash;

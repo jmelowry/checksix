@@ -9,8 +9,7 @@ export const defaults = () => ({
   progress: 0,             // story missions completed
   mood: 'balanced',
   cash: { bank: 0, pocket: 0, stash: 0 },
-  armor: 'ready',           // 'ready' | 'refill'
-  meds: 'ready',
+  supplies: 'ready',        // 'ready' | 'refill'
   inventory: [],            // {uid, ref, kind, slot, name, tier, location, status, bay}
   wishlist: [],             // catalog ids
   simPicks: [],             // catalog ids toggled on in Simulate

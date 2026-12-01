@@ -3,7 +3,7 @@ import { LOCATIONS, SLOTS, esc, money, unlocked, owns, simulate, fundingRoutes, 
 
 const opts = (map, cur) => Object.entries(map).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('');
 const GROUPS = [
-  { kind: 'weapon', label: 'Arsenal' },
+  { kind: 'gear', label: 'Gear' },
   { kind: 'vehicle', label: 'Fleet & garages' },
   { kind: 'tool', label: 'Specialist tools' },
   { kind: 'property', label: 'Properties' },
@@ -44,12 +44,12 @@ function inventory(s, D) {
       <div class="grid2">
         <label class="field"><span>Custom name</span><input type="text" name="name" placeholder="optional"></label>
         <label class="field"><span>Custom kind</span><select name="kind">
-          ${SLOTS.map((sl) => `<option value="weapon:${sl.id}">Weapon · ${sl.label}</option>`).join('')}
+          ${SLOTS.map((sl) => `<option value="gear:${sl.id}">Gear · ${sl.label}</option>`).join('')}
           <option value="vehicle">Vehicle</option><option value="tool">Tool</option><option value="property">Property</option></select></label>
       </div>
       <label class="field"><span>Where is it?</span><select name="location">${opts(LOCATIONS, 'locker')}</select></label>
       <button class="btn" type="submit">${I.plus} Add to locker</button>
-      <small class="foot">Only track what matters: rare guns, cars and tools. Skip ammo and street drops.</small>
+      <small class="foot">Only track what matters: rare gear, cars and tools. Skip everyday pickups.</small>
     </form>
   </section>`;
 }

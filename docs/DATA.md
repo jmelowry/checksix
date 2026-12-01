@@ -24,7 +24,7 @@ Ways to make money. They feed both the Ops and Earn tabs.
 
 | Field | Meaning |
 |---|---|
-| `category` | Grouping on Earn, such as Vehicle boosting, Favors, Stashes… |
+| `category` | Grouping on Earn, such as Quick jobs, Vehicle jobs, Favors… |
 | `moods` | Session moods it fits: `stealth`, `balanced`, `heat`, `story`, `sandbox` |
 | `minutes`, `heat` (1–5), `payout` `[low, high]` | Estimates used for $/hour |
 | `requires` | Must own: `slot:<slot>`, `kind:<kind>`, or a catalog id |

@@ -24,7 +24,7 @@ export const sheets = {
         ${s.saves.map((x) => `<option value="${x.slot}">Slot ${pad(x.slot)} · ${BUCKETS[x.bucket]}${x.stamp ? ' (overwrite)' : ''}</option>`).join('')}</select></label>
       <label class="field"><span>Save tag</span><input type="text" name="tag" maxlength="40" placeholder="e.g. Post-session, banked"></label>
       <div class="grid2">${num('bank', 'Bank now', s.cash.bank)}${num('pocket', 'Cash on hand now', s.cash.pocket + s.cash.stash)}</div>
-      <small class="foot">Did your cars or guns change? Update them in Locker.</small>
+      <small class="foot">Did your inventory change? Update it in Locker.</small>
       <div class="sheet-actions">${close}<button class="btn" type="submit">Log it</button></div>
     </form>`,
 
@@ -40,7 +40,7 @@ export const sheets = {
     <form data-submit="stamp">
       <input type="hidden" name="slot" value="${n}">
       <label class="field"><span>Bucket</span><select name="bucket">${Object.entries(BUCKETS).map(([k, v]) => `<option value="${k}" ${k === x.bucket ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="field"><span>Tag</span><input type="text" name="tag" maxlength="40" placeholder="e.g. Pre-heist, full armor"></label>
+      <label class="field"><span>Tag</span><input type="text" name="tag" maxlength="40" placeholder="e.g. Before the big job, stocked up"></label>
       <small class="foot">Records ${storyDone(D, s.progress) ? 'story complete' : gateLabel(D, s.progress)} and your current cash.</small>
       <div class="sheet-actions">${st ? `<button type="button" class="btn alt danger" data-act="clearSlot" data-arg="${n}">Clear</button>` : close}
         <button class="btn" type="submit">${st ? 'Overwrite' : 'Stamp save'}</button></div>

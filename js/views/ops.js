@@ -1,8 +1,8 @@
 import { I, KIND_ICON } from '../icons.js';
-import { MOODS, LOCATIONS, esc, money, rankPlaybooks, loadout, preflight, reqLabel, catalogItem } from '../logic.js';
+import { MOODS, LOCATIONS, esc, money, rankPlaybooks, kit, preflight, reqLabel, catalogItem } from '../logic.js';
 
 const heat = (n) => `<span class="heat" aria-label="heat ${n} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
-const PF_ICON = { armor: I.shield, heavy: I.ops, cash: I.cash, save: I.save };
+const PF_ICON = { supplies: I.shield, special: I.bag, cash: I.cash, save: I.save };
 
 function playCard(p, s, D, best) {
   const nudges = p.gaps.map((id) => {
@@ -33,7 +33,7 @@ export function ops(s, D) {
   const plays = rankPlaybooks(s, D).slice(0, 3);
   const pf = preflight(s, D);
   const gaps = pf.filter((c) => !c.ok).length;
-  const lo = loadout(s);
+  const lo = kit(s);
   const loc = (i) => `<small class="loc">${I.pin} ${LOCATIONS[i.location] || 'Unplaced'}</small>`;
   return `
   <h1 class="ptitle">Ops<small>Tonight's plan</small></h1>
@@ -54,9 +54,9 @@ export function ops(s, D) {
   </section>
 
   <section>
-    <h2>Loadout <small>owned gear only</small></h2>
+    <h2>Kit <small>only what you own</small></h2>
     <ul class="group">
-      ${lo.picks.map((p) => `<li><span class="tile ${p.item ? 't-sun' : 't-dim'}">${I.ops}</span>
+      ${lo.picks.map((p) => `<li><span class="tile ${p.item ? 't-sun' : 't-dim'}">${I.bag}</span>
         <div class="grow"><small class="over">${p.label}</small>${p.item ? `<b>${esc(p.item.name)}</b>${loc(p.item)}` : '<span class="muted">None owned</span>'}</div></li>`).join('')}
       <li><span class="tile ${lo.vehicle ? (lo.vehicle.status === 'hot' ? 't-red' : 't-sun') : 't-dim'}">${I.car}</span>
         <div class="grow"><small class="over">Vehicle</small>${lo.vehicle

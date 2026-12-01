@@ -124,7 +124,7 @@ function cash(ob) {
 
 function gear(ob, s, D, progress) {
   const items = unlocked(D.catalog, progress).filter((c) => !owns(s, c.id));
-  const groups = [['weapon', 'Weapons'], ['vehicle', 'Vehicles'], ['tool', 'Tools'], ['property', 'Properties']];
+  const groups = [['gear', 'Gear'], ['vehicle', 'Vehicles'], ['tool', 'Tools'], ['property', 'Properties']];
   return `
   <div class="ob-q"><h2>Anything you'd hate to lose?</h2><p>Tap what you own. Only stuff you've unlocked is listed. You can add more later in Locker.</p></div>
   ${groups.map(([k, label]) => {

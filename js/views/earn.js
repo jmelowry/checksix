@@ -1,10 +1,10 @@
 // Every way to make money unlocked at your progress. The point is discovery:
-// surface methods you've never tried (e.g. stick-ups) and ones that just unlocked.
+// surface methods you've never tried and ones that just unlocked.
 import { I } from '../icons.js';
 import { esc, money, earnMethods, EARN_SORTS, reqLabel, catalogItem } from '../logic.js';
 
 const CAT_ICON = {
-  'Stick-ups': I.bolt, Robberies: I.vault, Heists: I.lock, 'Vehicle boosting': I.car,
+  'Quick jobs': I.bolt, 'Big jobs': I.vault, 'Vehicle jobs': I.car,
   Favors: I.pin, Story: I.ops, Scouting: I.eye, 'Stashes & collectibles': I.star,
 };
 const heat = (n) => `<span class="heat" aria-label="heat ${n} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;

@@ -10,17 +10,17 @@ const state = (over = {}) => ({ ...defaults(), ...over });
 
 test('spoiler firewall hides anything past progress', () => {
   const at0 = L.unlocked(D.catalog, 0).map((c) => c.id);
-  assert.ok(at0.includes('w-pistol'));
-  assert.ok(!at0.includes('w-rocket'));
-  assert.equal(L.catalogItem(D, 'w-rocket', 0), null);
-  assert.ok(L.catalogItem(D, 'w-rocket', 22));
+  assert.ok(at0.includes('g-light-1'));
+  assert.ok(!at0.includes('g-special-2'));
+  assert.equal(L.catalogItem(D, 'g-special-2', 0), null);
+  assert.ok(L.catalogItem(D, 'g-special-2', 22));
 });
 
 test('playbook gaps never surface locked gear', () => {
-  const s = state({ progress: 10, mood: 'heat', inventory: [{ kind: 'weapon', slot: 'primary' }, { kind: 'vehicle' }] });
-  const armored = L.rankPlaybooks(s, D).find((p) => p.id === 'pb-armored');
-  assert.ok(armored.ready);
-  assert.deepEqual(armored.gaps, ['t-dyejammer']); // launcher unlocks at 16
+  const s = state({ progress: 10, mood: 'heat', inventory: [{ kind: 'gear', slot: 'main' }, { kind: 'vehicle' }] });
+  const big = L.rankPlaybooks(s, D).find((p) => p.id === 'pb-bigscore');
+  assert.ok(big.ready);
+  assert.deepEqual(big.gaps, ['t-jammer']); // g-special-1 unlocks at 16
 });
 
 test('cutoff radar fires only on the PONR mission itself', () => {
@@ -55,13 +55,13 @@ test('bay conflicts detected', () => {
 });
 
 test('earn lists every unlocked method regardless of mood', () => {
-  const s = state({ progress: 6, mood: 'stealth', tried: { 'pb-boost': 2 } });
+  const s = state({ progress: 6, mood: 'stealth', tried: { 'pb-pickup': 2 } });
   const ids = L.earnMethods(s, D).map((m) => m.id);
-  assert.ok(ids.includes('pb-store'));        // a stick-up, not a stealth-mood play
-  assert.ok(!ids.includes('pb-armored'));     // unlocks at 10: stays hidden
-  const boost = L.earnMethods(s, D).find((m) => m.id === 'pb-boost');
-  assert.equal(boost.tried, 2);
-  assert.equal(boost.perHour, 18000);         // 4500 mid over 15 min
+  assert.ok(ids.includes('pb-quick'));        // not a stealth-mood play, still listed
+  assert.ok(!ids.includes('pb-bigscore'));     // unlocks at 10: stays hidden
+  const pickup = L.earnMethods(s, D).find((m) => m.id === 'pb-pickup');
+  assert.equal(pickup.tried, 2);
+  assert.equal(pickup.perHour, 18000);         // 4500 mid over 15 min
   assert.deepEqual(L.unseenEarn({ ...s, seenEarn: ids.slice(1) }, D), [ids[0]]);
 });
 
@@ -73,3 +73,4 @@ test('onboarding locate maps chapter + finished count to progress', () => {
   assert.equal(L.locate(D, 1, 99), L.chapterStart(D, 2));
   assert.equal(L.chapterHasTitles(D, 1), false);
 });
+
