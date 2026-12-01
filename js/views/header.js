@@ -54,6 +54,7 @@ export function header(s, D) {
   </button>` : ''}`;
 }
 
-export const tabbar = (tab) => [
-  ['ops', 'Ops', I.ops], ['locker', 'Locker', I.locker], ['vault', 'Vault', I.vault],
-].map(([id, label, ico]) => `<button class="${tab === id ? 'on' : ''}" data-act="tab" data-arg="${id}">${ico}<span>${label}</span></button>`).join('');
+export const tabbar = (tab, earnDot) => [
+  ['ops', 'Ops', I.ops], ['earn', 'Earn', I.cash], ['locker', 'Locker', I.locker], ['vault', 'Vault', I.vault],
+].map(([id, label, ico]) => `<button class="${tab === id ? 'on' : ''}" data-act="tab" data-arg="${id}" ${id === 'earn' && earnDot ? 'aria-label="Earn, new ways unlocked"' : ''}>
+  ${ico}<span>${label}</span>${id === 'earn' && earnDot ? '<i class="dot-new"></i>' : ''}</button>`).join('');

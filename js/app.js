@@ -1,5 +1,6 @@
 import * as store from './store.js';
-import { pay, simulate, catalogItem, rankPlaybooks, money, pad, storyDone, gateLabel, maxChapter, chapterLen, locate } from './logic.js';
+import { earn } from './views/earn.js';
+import { pay, simulate, catalogItem, earnMethods, unseenEarn, money, pad, storyDone, gateLabel, maxChapter, chapterLen, locate } from './logic.js';
 import { openSheet, closeSheet, toast } from './ui.js';
 import { header, tabbar } from './views/header.js';
 import { onboarding, newOnboarding, OB_STEPS } from './views/onboarding.js';
@@ -10,7 +11,7 @@ import { sheets } from './views/sheets.js';
 import { encodeCard, decodeCard } from './savecard.js';
 
 let D;
-const ui = { tab: 'ops', lockerView: 'inventory', ob: null };
+const ui = { tab: 'ops', lockerView: 'inventory', ob: null, earnSort: 'type', earnNew: new Set() };
 const env = { canInstall: false, persisted: false, installEvt: null };
 const $ = (id) => document.getElementById(id);
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -25,8 +26,11 @@ function render() {
     return;
   }
   $('hdr').innerHTML = header(s, D);
-  $('main').innerHTML = ui.tab === 'locker' ? locker(s, D, ui.lockerView) : ui.tab === 'vault' ? vault(s, D) : ops(s, D);
-  $('tabbar').innerHTML = tabbar(ui.tab);
+  $('main').innerHTML = ui.tab === 'locker' ? locker(s, D, ui.lockerView)
+    : ui.tab === 'vault' ? vault(s, D)
+      : ui.tab === 'earn' ? earn(s, D, ui.earnSort, ui.earnNew)
+        : ops(s, D);
+  $('tabbar').innerHTML = tabbar(ui.tab, unseenEarn(s, D).length > 0);
 }
 
 const newItem = (c, location) => ({
@@ -59,7 +63,16 @@ function download(blob, name) {
 const stampName = (ext) => `field-ops-${new Date().toISOString().slice(0, 10)}.${ext}`;
 
 const actions = {
-  tab: (t) => { ui.tab = t; closeSheet(); render(); window.scrollTo(0, 0); },
+  tab: (t) => {
+    if (t === 'earn') {
+      // "New" only after the first visit; otherwise a fresh board would badge everything.
+      const s = store.get();
+      ui.earnNew = new Set(s.seenEarn.length ? unseenEarn(s, D) : []);
+      store.quiet((st) => { st.seenEarn = [...new Set([...st.seenEarn, ...unseenEarn(st, D)])]; });
+    }
+    ui.tab = t; closeSheet(); render(); window.scrollTo(0, 0);
+  },
+  earnSort: (k) => { ui.earnSort = k; render(); },
   lockerView: (v) => { ui.lockerView = v; render(); },
   sheet: (arg) => {
     const [name, n] = arg.split(':');
@@ -80,10 +93,11 @@ const actions = {
   mood: (m) => store.update((s) => { s.mood = m; }),
 
   completeRun: (id) => {
-    const pb = rankPlaybooks(store.get(), D).find((p) => p.id === id);
+    const pb = earnMethods(store.get(), D).find((p) => p.id === id);
     if (!pb) return;
     withUndo(`+${money(pb.mid)} to pocket · armor needs refill`, (s) => {
       s.cash.pocket += pb.mid;
+      s.tried = { ...s.tried, [id]: (s.tried[id] || 0) + 1 };
       s.armor = 'refill';
       s.hygiene.runs += 1;
     }, `Ran ${pb.name} (+${money(pb.mid)} est.)`);

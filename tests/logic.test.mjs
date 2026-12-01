@@ -54,6 +54,17 @@ test('bay conflicts detected', () => {
   assert.deepEqual(L.bayConflicts(s), [{ bay: '2', names: ['A', 'B'] }]);
 });
 
+test('earn lists every unlocked method regardless of mood', () => {
+  const s = state({ progress: 6, mood: 'stealth', tried: { 'pb-boost': 2 } });
+  const ids = L.earnMethods(s, D).map((m) => m.id);
+  assert.ok(ids.includes('pb-store'));        // a stick-up, not a stealth-mood play
+  assert.ok(!ids.includes('pb-armored'));     // unlocks at 10: stays hidden
+  const boost = L.earnMethods(s, D).find((m) => m.id === 'pb-boost');
+  assert.equal(boost.tried, 2);
+  assert.equal(boost.perHour, 18000);         // 4500 mid over 15 min
+  assert.deepEqual(L.unseenEarn({ ...s, seenEarn: ids.slice(1) }, D), [ids[0]]);
+});
+
 test('onboarding locate maps chapter + finished count to progress', () => {
   const ch1 = L.chapterStart(D, 1);
   assert.equal(L.locate(D, 1, 0), ch1);

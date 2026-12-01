@@ -360,3 +360,29 @@ body.ob-mode .toast { bottom: calc(20px + env(safe-area-inset-bottom)); }
 }
 .ob-slot input:checked + span { background: var(--sunset); border-color: transparent; }
 .ob-slot input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ---------- earn ---------- */
+.tag.fresh, .t-fresh { color: #B9A4FF; }
+.tag.fresh { background: rgba(139, 92, 246, .2); }
+.note.fresh { background: rgba(139, 92, 246, .14); color: #CFC2FF; }
+.note b { color: var(--text); }
+.earn-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.earn-sum > div {
+  display: flex; flex-direction: column; align-items: center; padding: 14px 6px; border-radius: var(--r);
+  background: var(--glass); border: 1px solid var(--stroke);
+}
+.earn-sum b { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.earn {
+  border-radius: var(--r-lg); padding: 16px; margin-bottom: 12px;
+  background: var(--glass); border: 1px solid var(--stroke); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+}
+.earn.blocked { opacity: .8; }
+.earn-head { display: flex; gap: 12px; align-items: center; }
+.earn-head .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.earn-head h3 { font-size: 17px; }
+.earn-rate { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.earn-rate b { font-size: 17px; font-weight: 800; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.btn.sm-btn { padding: 11px; font-size: 14px; }
+.tabbar button { position: relative; }
+.dot-new { position: absolute; top: 8px; right: calc(50% - 18px); width: 8px; height: 8px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 8px var(--pink); }

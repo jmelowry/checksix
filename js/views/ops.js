@@ -41,6 +41,7 @@ export function ops(s, D) {
 
   <section>
     ${plays.length ? plays.map((p, i) => playCard(p, s, D, i === 0 && p.ready)).join('') : '<p class="empty">No plays unlocked for this mood yet.</p>'}
+    <button class="btn alt" data-act="tab" data-arg="earn">${I.cash} See every way to earn right now ${I.chevron}</button>
   </section>
 
   <section>

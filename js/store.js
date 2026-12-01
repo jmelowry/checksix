@@ -13,6 +13,8 @@ export const defaults = () => ({
   inventory: [],            // {uid, ref, kind, slot, name, tier, location, status, bay}
   wishlist: [],             // catalog ids
   simPicks: [],             // catalog ids toggled on in Simulate
+  tried: {},                // playbook id → times completed
+  seenEarn: [],             // playbook ids already shown on the Earn tab
   saves: Array.from({ length: 15 }, (_, i) => ({ slot: i + 1, bucket: BUCKETS(i), stamp: null })),
   hygiene: { runs: 0, missions: 0, lastSaveAt: null, lastSlot: null },
   log: [],
@@ -49,6 +51,12 @@ export function update(fn, logMsg) {
   fn(state);
   if (logMsg) state.log = [{ at: Date.now(), msg: logMsg }, ...state.log].slice(0, 40);
   commit();
+}
+
+// Persist without re-rendering (bookkeeping the current screen shouldn't react to).
+export function quiet(fn) {
+  fn(state);
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { console.warn('persist failed', e); }
 }
 
 export function replace(obj) {

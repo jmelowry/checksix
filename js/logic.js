@@ -92,15 +92,32 @@ export function reqLabel(D, req, p) {
   return catalogItem(D, req, p)?.name || '[locked gear]';
 }
 
+// Every money-making method unlocked at the current progress, mood-agnostic.
+export function earnMethods(s, D) {
+  return unlocked(D.playbooks, s.progress).map((pb) => {
+    const missing = (pb.requires || []).filter((r) => !has(s, r));
+    const gaps = (pb.recommends || []).filter((id) => catalogItem(D, id, s.progress) && !owns(s, id));
+    const mid = Math.round((pb.payout[0] + pb.payout[1]) / 2);
+    return {
+      ...pb, category: pb.category || 'Other', missable: !!pb.missable, missing, gaps, ready: !missing.length, mid,
+      rate: mid / pb.minutes, perHour: Math.round((mid / pb.minutes) * 60),
+      tried: s.tried?.[pb.id] || 0, fitsMood: pb.moods.includes(s.mood),
+    };
+  });
+}
+
+export const EARN_SORTS = {
+  type: (a, b) => a.category.localeCompare(b.category) || b.perHour - a.perHour,
+  pay: (a, b) => b.ready - a.ready || b.perHour - a.perHour,
+  heat: (a, b) => a.heat - b.heat || b.perHour - a.perHour,
+};
+
+// Ids unlocked but not yet seen on the Earn tab (drives the "New" badge + dock dot).
+export const unseenEarn = (s, D) => unlocked(D.playbooks, s.progress).map((p) => p.id).filter((id) => !(s.seenEarn || []).includes(id));
+
 export function rankPlaybooks(s, D) {
-  return unlocked(D.playbooks, s.progress)
-    .filter((pb) => pb.moods.includes(s.mood))
-    .map((pb) => {
-      const missing = (pb.requires || []).filter((r) => !has(s, r));
-      const gaps = (pb.recommends || []).filter((id) => catalogItem(D, id, s.progress) && !owns(s, id));
-      const mid = Math.round((pb.payout[0] + pb.payout[1]) / 2);
-      return { ...pb, missable: !!pb.missable, missing, gaps, ready: !missing.length, mid, rate: mid / pb.minutes };
-    })
+  return earnMethods(s, D)
+    .filter((pb) => pb.fitsMood)
     .sort((a, b) => b.ready - a.ready || b.missable - a.missable || b.rate - a.rate);
 }
 
