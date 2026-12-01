@@ -386,3 +386,16 @@ body.ob-mode .toast { bottom: calc(20px + env(safe-area-inset-bottom)); }
 .btn.sm-btn { padding: 11px; font-size: 14px; }
 .tabbar button { position: relative; }
 .dot-new { position: absolute; top: 8px; right: calc(50% - 18px); width: 8px; height: 8px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 8px var(--pink); }
+
+/* page title with a trailing action (Locker → Add) */
+.ptitle-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.ptitle-row .ptitle { flex: 1; min-width: 0; }
+.chip.add { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; background: #fff; color: #14101C; border-color: #fff; font-weight: 800; }
+.chip.add .ico { width: 16px; height: 16px; }
+/* add sheet: search-first; the kind picker shows only for your own items */
+.add-form .custom { display: none; }
+.add-form.is-custom .custom { display: block; }
+.add-form .sugg { margin: -4px 0 12px; }
+.add-form .sugg li { min-height: 52px; }
+.add-form .sugg li.on { background: rgba(255, 255, 255, .08); }
+.add-form .sugg li > .ico { color: var(--aqua); }

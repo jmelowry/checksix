@@ -1,5 +1,5 @@
 import { I, KIND_ICON } from '../icons.js';
-import { LOCATIONS, SLOTS, esc, money, unlocked, owns, simulate, fundingRoutes, bayConflicts } from '../logic.js';
+import { LOCATIONS, esc, money, unlocked, owns, simulate, fundingRoutes, bayConflicts } from '../logic.js';
 
 const opts = (map, cur) => Object.entries(map).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('');
 const GROUPS = [
@@ -25,8 +25,7 @@ function itemRow(i) {
   </li>`;
 }
 
-function inventory(s, D) {
-  const avail = unlocked(D.catalog, s.progress).filter((c) => c.kind === 'vehicle' || !owns(s, c.id));
+function inventory(s) {
   const conflicts = bayConflicts(s);
   return `
   ${conflicts.map((c) => `<div class="note bad">${I.alert}<span>Bay ${esc(c.bay)} holds ${c.names.map(esc).join(' + ')}. Storing one overwrites the other.</span></div>`).join('')}
@@ -34,24 +33,7 @@ function inventory(s, D) {
     const items = s.inventory.filter((i) => i.kind === g.kind);
     return `<section><h2>${g.label} <small>${items.length}</small></h2>
       ${items.length ? `<ul class="group">${items.map(itemRow).join('')}</ul>` : '<ul class="group"><li class="muted">Nothing tracked.</li></ul>'}</section>`;
-  }).join('')}
-  <section>
-    <h2>Track an item</h2>
-    <form data-submit="addItem" class="card">
-      <label class="field"><span>From the unlocked catalog</span>
-        <select name="ref"><option value="">Custom item…</option>
-          ${avail.map((c) => `<option value="${c.id}">${esc(c.name)} · ${c.kind}</option>`).join('')}</select></label>
-      <div class="grid2">
-        <label class="field"><span>Custom name</span><input type="text" name="name" placeholder="optional"></label>
-        <label class="field"><span>Custom kind</span><select name="kind">
-          ${SLOTS.map((sl) => `<option value="gear:${sl.id}">Gear · ${sl.label}</option>`).join('')}
-          <option value="vehicle">Vehicle</option><option value="tool">Tool</option><option value="property">Property</option></select></label>
-      </div>
-      <label class="field"><span>Where is it?</span><select name="location">${opts(LOCATIONS, 'locker')}</select></label>
-      <button class="btn" type="submit">${I.plus} Add to locker</button>
-      <small class="foot">Only track what matters: rare gear, cars and tools. Skip everyday pickups.</small>
-    </form>
-  </section>`;
+  }).join('')}`;
 }
 
 function catalog(s, D) {
@@ -94,14 +76,15 @@ function sim(s, D) {
   <section><h2>Funding plan <small>matches your mood</small></h2>
     <p class="foot" style="margin-top:0">Short ${money(r.picked.length ? r.shortfall : r.wishShortfall)}${r.picked.length ? '' : ' for the whole wishlist'}. Missables first.</p>
     <ul class="group">${routes.map((p) => `<li><span class="tile t-sun">${I.bolt}</span><div class="grow"><b>${esc(p.name)}</b>
-      <small class="num">≈ ${money(p.mid)} per ${p.minutes} min${p.missable ? ' · missable' : ''}</small></div><span class="tag sun num">×${p.runs}</span></li>`).join('')}</ul>
+      <small class="num">≈ ${money(p.mid)} per ${p.minutes ? `${p.minutes} min` : 'run'}${p.missable ? ' · missable' : ''}</small></div><span class="tag sun num">×${p.runs}</span></li>`).join('')}</ul>
   </section>` : ''}`;
 }
 
 export function locker(s, D, view) {
   const tabs = { inventory: 'Inventory', catalog: 'Catalog', sim: 'Simulate' };
   return `
-  <h1 class="ptitle">Locker<small>What you own and where it is</small></h1>
+  <div class="ptitle-row"><h1 class="ptitle">Locker<small>What you own and where it is</small></h1>
+    <button class="chip add" data-act="sheet" data-arg="addItem">${I.plus} Add</button></div>
   <div class="seg">${Object.entries(tabs).map(([k, v]) => `<button class="${view === k ? 'on' : ''}" data-act="lockerView" data-arg="${k}">${v}${k === 'sim' && s.wishlist.length ? ` <span class="badge">${s.wishlist.length}</span>` : ''}</button>`).join('')}</div>
-  ${view === 'catalog' ? catalog(s, D) : view === 'sim' ? sim(s, D) : inventory(s, D)}`;
+  ${view === 'catalog' ? catalog(s, D) : view === 'sim' ? sim(s, D) : inventory(s)}`;
 }

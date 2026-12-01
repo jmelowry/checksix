@@ -99,3 +99,29 @@ test('real data: built JSON matches the SQL source and stays spoiler-gateable', 
   const R = L.earnMethods({ ...defaults(), progress: max }, fresh);
   for (const m of R) if (!m.payout || !m.minutes) assert.equal(m.perHour, null);
 });
+
+test('fuzzy find ranks sensibly and tolerates typos, initials and kind words', () => {
+  const items = [
+    { name: 'Port Gellhorn Station Garage', kind: 'property' }, { name: 'Slim Jim', kind: 'tool' },
+    { name: 'Mitchell Auto Center', kind: 'property' }, { name: 'Dye pack jammer', kind: 'tool' },
+  ];
+  const top = (q) => L.fuzzyFind(items, q)[0]?.name;
+  assert.equal(top('slim jim'), 'Slim Jim');
+  assert.equal(top('slm jim'), 'Slim Jim');          // missing letter
+  assert.equal(top('gellhron'), 'Port Gellhorn Station Garage'); // transposed letters
+  assert.equal(top('pg'), 'Port Gellhorn Station Garage');       // initials
+  assert.deepEqual(L.fuzzyFind(items, 'tool').map((i) => i.name).sort(), ['Dye pack jammer', 'Slim Jim']);
+  assert.deepEqual(L.fuzzyFind(items, 'zzz'), []);
+  assert.deepEqual(L.fuzzyFind(items, ''), []);
+});
+
+test('fuzzy find over unlocked items never reveals a locked one, even by exact name', async () => {
+  const { addSuggestions, addable } = await import('../js/views/sheets.js');
+  const locked = D.catalog.find((c) => c.unlock > 0);
+  const s = state({ progress: locked.unlock - 1 });
+  assert.ok(!L.fuzzyFind(addable(s, D), locked.name).includes(locked));
+  assert.ok(!addSuggestions(s, D, locked.name).includes(`data-arg="${locked.id}"`));
+  assert.ok(!addSuggestions(s, D, '').includes(`data-arg="${locked.id}"`));
+  // and it appears once unlocked
+  assert.ok(addSuggestions(state({ progress: locked.unlock }), D, locked.name).includes(`data-arg="${locked.id}"`));
+});

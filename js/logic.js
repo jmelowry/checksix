@@ -212,3 +212,63 @@ export function suggestSlot(s, bucket) {
   const inB = s.saves.filter((x) => x.bucket === bucket);
   return inB.find((x) => !x.stamp) || [...inB].sort((a, b) => a.stamp.at - b.stamp.at)[0] || null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Fuzzy find for the Add sheet. Callers pass only unlocked items, so locked names can never match.
+// Ranking: exact > prefix > every query word starts/contains a name word (1 typo allowed on
+// 4+ letter words) > initials ("pg" → Port Gellhorn) > letters in order. Kind words ("tool",
+// "garage", "car") match with a low score so browsing by type works.
+// ---------------------------------------------------------------------------------------------
+export const normText = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+function within1(a, b) { // Damerau-Levenshtein distance <= 1
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) {
+    return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  }
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+const KIND_WORDS = {
+  gear: 'gear kit item', vehicle: 'vehicle car ride boat bike', tool: 'tool gadget', property: 'property garage storage house',
+};
+
+export function fuzzyScore(query, name, kind = '') {
+  const q = normText(query);
+  if (!q) return 0;
+  const t = normText(name);
+  if (t === q) return 1000;
+  if (t.startsWith(q)) return 900 - (t.length - q.length);
+  const words = t.split(' ');
+  let sum = 0;
+  const all = q.split(' ').every((tok) => {
+    if (words.some((w) => w.startsWith(tok))) { sum += 3; return true; }
+    if (tok.length >= 2 && words.some((w) => w.includes(tok))) { sum += 2; return true; }
+    if (tok.length >= 4 && words.some((w) => within1(tok, w.slice(0, tok.length)) || within1(tok, w))) { sum += 1; return true; }
+    return false;
+  });
+  if (all) return 500 + sum * 10 - t.length / 10;
+  const flat = q.replace(/ /g, '');
+  if (flat.length >= 2 && words.map((w) => w[0]).join('').startsWith(flat)) return 400;
+  if ((KIND_WORDS[kind] || '').split(' ').some((w) => w.startsWith(q))) return 200;
+  const hay = t.replace(/ /g, '');
+  let at = -1, gaps = 0;
+  for (const ch of flat) {
+    const next = hay.indexOf(ch, at + 1);
+    if (next < 0) return 0;
+    if (at >= 0) gaps += next - at - 1;
+    at = next;
+  }
+  return flat.length >= 3 && gaps <= flat.length / 2 ? 100 - gaps * 10 : 0; // loose, but no scattered letters
+}
+
+export function fuzzyFind(items, query) {
+  return items.map((it) => ({ it, score: fuzzyScore(query, it.name, it.kind) }))
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score || a.it.name.localeCompare(b.it.name))
+    .map((r) => r.it);
+}

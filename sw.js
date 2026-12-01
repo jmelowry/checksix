@@ -1,6 +1,6 @@
 // Network-first with cache fallback: always fresh while developing or online,
 // fully usable offline. Bump CACHE on release to drop old entries.
-const CACHE = 'checksix-v0.7.1';
+const CACHE = 'checksix-v0.8.0';
 const SHELL = [
   './', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/store.js', './js/logic.js', './js/ui.js', './js/savecard.js', './js/icons.js',

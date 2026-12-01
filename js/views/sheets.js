@@ -1,11 +1,49 @@
-import { I } from '../icons.js';
-import { BUCKETS, esc, money, pad, ago, gateLabel, storyDone } from '../logic.js';
+import { I, KIND_ICON } from '../icons.js';
+import { BUCKETS, LOCATIONS, SLOTS, esc, money, pad, ago, gateLabel, storyDone, unlocked, owns, fuzzyFind, normText } from '../logic.js';
 
 const grab = '<div class="grab"></div>';
 const close = '<button type="button" class="btn alt" data-act="closeSheet">Cancel</button>';
 const num = (name, label, v) => `<label class="field"><span>${label}</span><input type="number" inputmode="numeric" min="0" step="1" name="${name}" value="${v}"></label>`;
 
+const KIND_LABEL = { gear: 'Gear', vehicle: 'Vehicle', tool: 'Tool', property: 'Garage / property' };
+
+// What the Add sheet may suggest: unlocked at current progress (spoiler wall) and not already owned.
+export const addable = (s, D) => unlocked(D.catalog, s.progress).filter((c) => c.kind === 'vehicle' || !owns(s, c.id));
+
+// Suggestion rows for the Add sheet. Empty query: newest unlocks first. Never mentions locked items.
+export function addSuggestions(s, D, q = '', picked = '') {
+  const pool = addable(s, D);
+  const hits = q.trim() ? fuzzyFind(pool, q) : [...pool].sort((a, b) => b.unlock - a.unlock);
+  const exact = hits.some((c) => normText(c.name) === normText(q));
+  const rows = hits.slice(0, 5).map((c) => `<li class="tap ${picked === c.id ? 'on' : ''}" role="option" aria-selected="${picked === c.id}" data-act="pickItem" data-arg="${c.id}">
+      <span class="tile t-dim">${KIND_ICON[c.kind] || I.bag}</span>
+      <div class="grow"><b>${esc(c.name)}</b><small>${KIND_LABEL[c.kind] || c.kind}${c.price ? ` · ${money(c.price)}` : ''}</small></div>${picked === c.id ? I.check : ''}</li>`);
+  if (q.trim() && !exact) {
+    rows.push(`<li class="tap ${picked === '__custom' ? 'on' : ''}" role="option" aria-selected="${picked === '__custom'}" data-act="pickCustom">
+      <span class="tile t-aqua">${I.plus}</span><div class="grow"><b>Add “${esc(q.trim())}”</b><small>As your own item</small></div>${picked === '__custom' ? I.check : ''}</li>`);
+  }
+  if (!rows.length) rows.push('<li class="muted">Type a name to add your own item.</li>');
+  return rows.join('');
+}
+
 export const sheets = {
+  // Compact search-first sheet. The kind picker only appears for your own (custom) items.
+  addItem: (s, D) => `${grab}
+    <h3>Track an item</h3>
+    <form data-submit="addItem" class="add-form">
+      <label class="field"><span>What is it?</span>
+        <input type="search" name="q" data-fuzzy autocomplete="off" autocapitalize="words" enterkeyhint="done"
+          placeholder="Search your unlocks, or type a name" aria-controls="add-sugg"></label>
+      <input type="hidden" name="ref" value="">
+      <ul class="group sugg" id="add-sugg" role="listbox" aria-label="Suggestions">${addSuggestions(s, D)}</ul>
+      <div class="custom"><label class="field"><span>Kind</span><select name="kind">
+        <option value="vehicle">Vehicle</option>
+        ${SLOTS.map((sl) => `<option value="gear:${sl.id}">Gear · ${sl.label}</option>`).join('')}
+        <option value="tool">Tool</option><option value="property">Garage / property</option></select></label></div>
+      <label class="field"><span>Where is it?</span><select name="location">${Object.entries(LOCATIONS).map(([k, v]) => `<option value="${k}" ${k === 'locker' ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <div class="sheet-actions">${close}<button class="btn" type="submit">${I.plus} Add</button></div>
+    </form>`,
+
   cash: (s) => `${grab}
     <h3>Cash</h3>
     <form data-submit="setCash">

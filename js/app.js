@@ -1,13 +1,13 @@
 import * as store from './store.js';
 import { earn } from './views/earn.js';
-import { pay, simulate, catalogItem, earnMethods, unseenEarn, money, pad, storyDone, gateLabel, maxChapter, minChapter, chapterLen, locate } from './logic.js';
+import { pay, simulate, catalogItem, fuzzyFind, normText, earnMethods, unseenEarn, money, pad, storyDone, gateLabel, maxChapter, minChapter, chapterLen, locate } from './logic.js';
 import { openSheet, closeSheet, toast } from './ui.js';
 import { header, tabbar } from './views/header.js';
 import { onboarding, newOnboarding, OB_STEPS } from './views/onboarding.js';
 import { ops } from './views/ops.js';
 import { locker } from './views/locker.js';
 import { vault } from './views/vault.js';
-import { sheets } from './views/sheets.js';
+import { sheets, addSuggestions, addable } from './views/sheets.js';
 import { encodeCard, decodeCard } from './savecard.js';
 
 let D;
@@ -79,6 +79,17 @@ const actions = {
     openSheet(sheets[name](store.get(), D, n && +n, env));
   },
   closeSheet,
+  pickItem: (id) => {
+    const f = addForm(); const c = catalogItem(D, id, store.get().progress);
+    if (!f || !c) return;
+    f.ref.value = c.id; f.q.value = c.name; f.classList.remove('is-custom');
+    refreshSugg(f, c.id);
+  },
+  pickCustom: () => {
+    const f = addForm(); if (!f) return;
+    f.ref.value = '__custom'; f.classList.add('is-custom');
+    refreshSugg(f, '__custom');
+  },
 
   progress: (d) => {
     const s = store.get();
@@ -185,15 +196,34 @@ const actions = {
   },
 };
 
+// Add sheet helpers (the sheet is static HTML; only the suggestion list re-renders while typing).
+const addForm = () => document.querySelector('#sheet .add-form');
+function refreshSugg(f, picked = f.ref.value) {
+  f.querySelector('#add-sugg').innerHTML = addSuggestions(store.get(), D, f.q.value, picked);
+}
+function onFuzzyInput(f) {
+  const q = f.q.value.trim();
+  const none = q && !fuzzyFind(addable(store.get(), D), q).length;
+  f.ref.value = none ? '__custom' : ''; // nothing unlocked matches → it's your own item
+  f.classList.toggle('is-custom', !!none);
+  refreshSugg(f);
+}
+
 const forms = {
   obCash: (f) => obGo((ob) => { ob.bank = +f.bank || 0; ob.pocket = +f.pocket || 0; ob.step = 'gear'; }),
   obSave: (f) => obGo((ob) => { ob.slot = f.slot ? +f.slot : null; ob.tag = f.tag || ''; ob.step = 'done'; }),
   setCash: (f) => store.update((s) => { s.cash = { bank: +f.bank || 0, pocket: +f.pocket || 0, stash: +f.stash || 0 }; }, 'Updated cash'),
   addItem: (f) => {
-    const c = f.ref ? catalogItem(D, f.ref, store.get().progress) : null;
-    const [kind, slot] = (f.kind || 'tool').split(':');
-    const name = c ? c.name : f.name.trim();
-    if (!name) return toast('Pick a catalog item or type a name');
+    const q = (f.q || '').trim();
+    let c = f.ref && f.ref !== '__custom' ? catalogItem(D, f.ref, store.get().progress) : null;
+    if (!c && !f.ref && q) { // typed but didn't tap: accept an exact name, otherwise ask
+      const hits = fuzzyFind(addable(store.get(), D), q);
+      c = hits.find((h) => normText(h.name) === normText(q)) || null;
+      if (!c && hits.length) { toast('Tap a suggestion, or “Add” to make it your own item'); return false; }
+    }
+    const [kind, slot] = (f.kind || 'vehicle').split(':');
+    const name = c ? c.name : q;
+    if (!name) { toast('Search for something, or type a name'); return false; }
     store.update((s) => s.inventory.push({
       uid: uid(), ref: c?.id || null, kind: c?.kind || kind, slot: c ? c.slot : slot, name, tier: c?.tier || 1,
       location: f.location, status: 'registered', bay: '',
@@ -243,6 +273,9 @@ function bind() {
     const el = e.target;
     if ((e.key === 'Enter' || e.key === ' ') && el.matches('li[role=button][data-act]')) { e.preventDefault(); el.click(); }
   });
+  document.addEventListener('input', (e) => {
+    if (e.target.matches('[data-fuzzy]')) onFuzzyInput(e.target.form);
+  });
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (el.dataset.uid && el.dataset.field) {
@@ -257,8 +290,8 @@ function bind() {
     const f = e.target;
     if (!forms[f.dataset.submit]) return;
     e.preventDefault();
-    closeSheet();
-    forms[f.dataset.submit](Object.fromEntries(new FormData(f)));
+    // A form handler returns false to keep its sheet open (e.g. to ask for a clearer pick).
+    if (forms[f.dataset.submit](Object.fromEntries(new FormData(f))) !== false) closeSheet();
   });
   $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); }); // backdrop tap
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); env.installEvt = e; env.canInstall = true; });
