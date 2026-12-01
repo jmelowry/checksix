@@ -227,7 +227,7 @@ const actions = {
       const handle = await account.createAccount();
       telemetry.count('feature:accountCreated');
       refreshMenu();
-      toast(`Account created (${handle}). Your board now saves automatically.`);
+      toast(`Welcome, ${handle}. Your board now saves automatically.`);
     } catch (e) { passkeyError(e); }
   },
   signIn: async () => {
@@ -237,6 +237,13 @@ const actions = {
       if (r === 'pulled') { ui.ob = null; closeSheet(); render(); toast('Signed in. Board loaded from your account.'); }
       else if (r === 'pushed') { refreshMenu(); toast('Signed in. This board is now saved to your account.'); }
     } catch (e) { passkeyError(e); }
+  },
+  rollName: async () => {
+    try {
+      const name = await account.rollName();
+      refreshMenu();
+      toast(`You're now ${name}`);
+    } catch (e) { toast(e.message); }
   },
   signOut: async () => {
     await account.signOut();

@@ -146,7 +146,7 @@ export const sheets = {
       <label class="field"><span>What's it about?</span><select name="kind">
         <option value="idea">An idea</option><option value="bug">Something's broken</option><option value="data">Game data is wrong</option><option value="other">Other</option></select></label>
       <label class="field"><span>Message</span><textarea name="message" rows="5" maxlength="2000" required placeholder="What would make Check Six better? Please don't include spoilers past where you are."></textarea></label>
-      <small class="foot">Sent with your account code and the chapter you're in, so I can follow up on data fixes. Nothing else.</small>
+      <small class="foot">Sent with your callsign and the chapter you're in, so I can follow up on data fixes. Nothing else.</small>
       <div class="sheet-actions">${close}<button class="btn" type="submit">Send</button></div>
     </form>`,
 };
@@ -160,8 +160,9 @@ function accountRows() {
         <span class="tag ${telemetry.enabled() ? 'ok' : ''}">${telemetry.enabled() ? 'On' : 'Off'}</span></li>`;
   if (!a.supported) return `<ul class="group">${stats}</ul>`;
   const acct = a.signedIn
-    ? `<li><span class="tile t-aqua">${I.shield}</span><div class="grow"><b>Signed in · ${esc(a.handle || '')}</b>
-         <small>${a.dirty ? 'Saving changes…' : a.lastSync ? `Board saved to your account ${ago(a.lastSync)}` : 'Board saves to your account automatically'}</small></div></li>
+    ? `<li><span class="tile t-aqua">${I.shield}</span><div class="grow"><small class="over">Signed in as</small><b>${esc(a.handle || '')}</b>
+         <small>${a.dirty ? 'Saving changes…' : a.lastSync ? `Board saved to your account ${ago(a.lastSync)}` : 'Board saves to your account automatically'}</small></div>
+         <button class="round sm" data-act="rollName" aria-label="Roll a new callsign" title="Roll a new callsign">${I.dice}</button></li>
        <li class="tap" tabindex="0" role="button" data-act="feedback"><span class="tile t-sun">${I.star}</span><div class="grow"><b>Send feedback</b><small>Ideas, bugs or data fixes</small></div>${I.chevron}</li>
        <li class="tap" tabindex="0" role="button" data-act="signOut"><span class="tile t-dim">${I.power}</span><div class="grow"><b>Sign out</b><small>Your board stays on this device</small></div>${I.chevron}</li>
        <li class="tap danger" tabindex="0" role="button" data-act="confirmDelete"><span class="tile t-red">${I.x}</span><div class="grow"><b>Delete account</b></div>${I.chevron}</li>`

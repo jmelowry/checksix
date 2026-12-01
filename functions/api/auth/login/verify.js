@@ -1,4 +1,5 @@
 import { verifyAuthenticationResponse } from '@simplewebauthn/server';
+import { ensureName } from '../../../../server/names.js';
 import { fail, fromB64url, relyingParty, sameOrigin, takeChallenge, clearChallenge, startSession } from '../../../../server/lib.js';
 
 export async function onRequestPost({ request, env }) {
@@ -22,9 +23,10 @@ export async function onRequestPost({ request, env }) {
   }
   if (!v.verified) return fail(400, 'Passkey could not be verified.');
   await env.DB.prepare('UPDATE credentials SET counter = ?, last_used = ? WHERE id = ?').bind(v.authenticationInfo.newCounter, Date.now(), cred.id).run();
+  const handle = await ensureName(env.DB, cred.user_id, cred.handle);
   const board = await env.DB.prepare('SELECT data, updated_at FROM boards WHERE user_id = ?').bind(cred.user_id).first();
   const headers = new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   headers.append('set-cookie', await startSession(env, cred.user_id));
   headers.append('set-cookie', clearChallenge());
-  return new Response(JSON.stringify({ handle: cred.handle, board: board ? { data: JSON.parse(board.data), updatedAt: board.updated_at } : null }), { headers });
+  return new Response(JSON.stringify({ handle, userId: cred.user_id, rpId: rpID, board: board ? { data: JSON.parse(board.data), updatedAt: board.updated_at } : null }), { headers });
 }

@@ -22,6 +22,17 @@ async function api(path, { method = 'GET', body } = {}) {
 }
 const err = (r, fallback) => new Error(r.data?.error || fallback);
 
+// Keep the passkey's label in the user's password manager in step with their callsign, where the
+// browser supports it (Signal API). Silently does nothing elsewhere.
+async function renamePasskey(d) {
+  try {
+    if (d?.userId && d?.rpId && PublicKeyCredential.signalCurrentUserDetails) {
+      const name = `Check Six · ${d.handle}`;
+      await PublicKeyCredential.signalCurrentUserDetails({ rpId: d.rpId, userId: d.userId, name, displayName: name });
+    }
+  } catch { /* optional */ }
+}
+
 // ---- account actions ----
 export async function createAccount() {
   const o = await api('/api/auth/register/options', { method: 'POST' });
@@ -30,6 +41,7 @@ export async function createAccount() {
   const v = await api('/api/auth/register/verify', { method: 'POST', body: credJSON(cred) });
   if (!v.ok) throw err(v, 'Could not create the account');
   set({ signedIn: true, handle: v.data.handle, syncedAt: null, dirty: true });
+  renamePasskey(v.data);
   await push({ force: true });
   return v.data.handle;
 }
@@ -42,12 +54,22 @@ export async function signIn() {
   const v = await api('/api/auth/login/verify', { method: 'POST', body: credJSON(cred) });
   if (!v.ok) throw err(v, 'Could not sign in');
   set({ signedIn: true, handle: v.data.handle, syncedAt: null });
+  renamePasskey(v.data);
   const server = v.data.board;
   const local = deps.store.get();
   if (!server) { set({ dirty: true }); await push({ force: true }); return 'pushed'; }
   if (!local.onboarded || same(local, server.data)) { apply(server); return 'pulled'; }
   deps.onConflict(server, 'signin');
   return 'conflict';
+}
+
+// Roll a new callsign.
+export async function rollName() {
+  const r = await api('/api/account/name', { method: 'POST' });
+  if (!r.ok) throw err(r, 'Could not change your name');
+  set({ handle: r.data.handle });
+  renamePasskey(r.data);
+  return r.data.handle;
 }
 
 export async function signOut() {
@@ -100,7 +122,7 @@ export async function pull() {
   const me = await api('/api/me').catch(() => null);
   if (!me?.ok) return;
   if (!me.data.signedIn) { if (acct.signedIn) set({ signedIn: false, handle: null }); return; }
-  if (!acct.signedIn) set({ signedIn: true, handle: me.data.handle });
+  if (!acct.signedIn || acct.handle !== me.data.handle) set({ signedIn: true, handle: me.data.handle });
   if (me.data.boardUpdatedAt && me.data.boardUpdatedAt !== acct.syncedAt) {
     const b = await api('/api/board');
     if (!b.ok || !b.data.data) return;

@@ -182,3 +182,20 @@ test('app version and service worker cache name match', async () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(sw.includes(`const CACHE = '${VERSION}'`), 'bump js/version.js and sw.js together');
 });
+
+test('callsigns: two clean words, no repeats, nothing off-limits', async () => {
+  const { ADJECTIVES, NOUNS, randomName, isLegacyHandle } = await import('../server/names.js');
+  for (const list of [ADJECTIVES, NOUNS]) {
+    assert.equal(new Set(list.map((w) => w.toLowerCase())).size, list.length, 'duplicate word');
+    for (const w of list) {
+      assert.match(w, /^[A-Za-z]+( [A-Za-z]+)?$/, `odd characters in ${w}`); // never '.', used as a separator
+      assert.doesNotMatch(w, /gun|pistol|rifle|shot|kill|dead|blood|drug|coke|cocaine|meth|weed|pill|crack|gang|thug|murder|cartel/i, `off-limits word ${w}`);
+    }
+  }
+  assert.ok(ADJECTIVES.length * NOUNS.length >= 4000);
+  for (let i = 0; i < 200; i++) {
+    const n = randomName();
+    assert.ok(n.split(' ').length >= 2 && n.length <= 30, n);
+  }
+  assert.ok(isLegacyHandle('1ODB') && !isLegacyHandle('Neon Gator'));
+});

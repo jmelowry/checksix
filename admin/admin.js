@@ -84,9 +84,9 @@ async function feedback() {
 async function users() {
   const q = new URLSearchParams(location.hash.split('?')[1]).get('q') || '';
   const u = await api(`users${q ? `?q=${encodeURIComponent(q)}` : ''}`);
-  show('Users', `<form class="inline" id="usearch"><input name="q" value="${esc(q)}" placeholder="Search by account code, e.g. K7QP" aria-label="Search"><button>Search</button></form>
-    <p class="dim">Accounts are anonymous: a code, dates and counts. Board contents aren't shown.</p>
-    ${table(u.items, [['handle', 'Code'], ['created_at', 'Created', false, when], ['last_sign_in', 'Last sign-in', false, when], ['board_updated', 'Board saved', false, when],
+  show('Users', `<form class="inline" id="usearch"><input name="q" value="${esc(q)}" placeholder="Search by callsign, e.g. Neon Gator" aria-label="Search"><button>Search</button></form>
+    <p class="dim">Accounts are anonymous: a callsign, dates and counts. Board contents aren't shown.</p>
+    ${table(u.items, [['handle', 'Callsign'], ['created_at', 'Created', false, when], ['last_sign_in', 'Last sign-in', false, when], ['board_updated', 'Board saved', false, when],
       ['board_bytes', 'Board size', true, (b) => (b ? `${(b / 1024).toFixed(1)} KB` : '—')], ['passkeys', 'Passkeys', true], ['feedback', 'Feedback', true],
       ['id', '', false, (id, r) => `<button class="small" data-udel="${esc(id)}" data-handle="${esc(r.handle)}">Delete…</button>`]])}`);
 }
