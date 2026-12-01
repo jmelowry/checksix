@@ -106,6 +106,20 @@ export function reqLabel(D, req, p) {
   return catalogItem(D, req, p)?.name || '[locked gear]';
 }
 
+// Personal $/min from runs you timed: total cash / total minutes. Null until you've logged one.
+export function myRate(s, id) {
+  const runs = (s.runs?.[id] || []).filter((r) => r.min > 0);
+  const min = runs.reduce((t, r) => t + r.min, 0);
+  const cash = runs.reduce((t, r) => t + (r.cash || 0), 0);
+  return min && cash ? { rate: cash / min, runs: runs.length, min, cash } : null;
+}
+
+export const elapsed = (ms) => {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+};
+
 // Every money-making method unlocked at the current progress, mood-agnostic.
 export function earnMethods(s, D) {
   return unlocked(D.playbooks, s.progress).map((pb) => {
@@ -114,10 +128,12 @@ export function earnMethods(s, D) {
     // Payout/minutes may be unknown (null) for community data: no fake numbers.
     const [lo, hi] = pb.payout || [null, null];
     const mid = lo != null && hi != null ? Math.round((lo + hi) / 2) : hi ?? lo ?? 0;
-    const rate = mid && pb.minutes ? mid / pb.minutes : 0;
+    const mine = myRate(s, pb.id);
+    // Your own timed runs beat any guide figure; otherwise only a sourced payout + time gives a rate.
+    const rate = mine ? mine.rate : mid && pb.minutes ? mid / pb.minutes : 0;
     return {
       ...pb, category: pb.category || 'Other', missable: !!pb.missable, missing, gaps, ready: !missing.length, mid,
-      rate, perHour: rate ? Math.round(rate * 60) : null,
+      rate, perHour: rate ? Math.round(rate * 60) : null, mine: !!mine, myRuns: mine?.runs || 0,
       tried: s.tried?.[pb.id] || 0, fitsMood: pb.moods.includes(s.mood),
     };
   });
@@ -160,6 +176,7 @@ export function preflight(s, D) {
     { id: 'supplies', label: 'Supplies stocked', ok: s.supplies === 'ready', fix: 'restock', fixLabel: 'Restocked' },
     { id: 'special', label: 'Special gear out of storage', ok: !specialStored.length, detail: specialStored.map((i) => i.name).join(', '), fix: 'moveSpecial', fixLabel: 'Moved to trunk' },
     { id: 'cash', label: 'Pocket cash banked', ok: ex.exp <= ex.limit, detail: ex.exp ? `${money(ex.exp)} exposed` : '', fix: 'depositAll', fixLabel: 'Deposited' },
+    ...(() => { const n = missablesPending(s, D).length; return D.missables ? [{ id: 'missables', label: 'Missables handled', ok: !n, detail: n ? `${n} open right now` : '', fix: 'gotoVault', fixLabel: 'Check list' }] : []; })(),
     { id: 'save', label: 'Anchor save dropped', ok: hygiene(s, D).level === 'ok', detail: s.hygiene.lastSlot ? `Last: slot ${pad(s.hygiene.lastSlot)}, ${ago(s.hygiene.lastSaveAt)}` : '', fix: 'gotoVault', fixLabel: 'Open vault' },
   ];
 }
@@ -271,4 +288,28 @@ export function fuzzyFind(items, query) {
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || a.it.name.localeCompare(b.it.name))
     .map((r) => r.it);
+}
+
+// ---------------------------------------------------------------------------------------------
+// "Before you move on": missables whose window is open right now. `soon` = gone once the next
+// mission is done. Deliberately no count of missions left: the radar never says how far a cutoff is.
+// ---------------------------------------------------------------------------------------------
+export function openMissables(s, D) {
+  const ticked = new Set(s.ticked || []);
+  return unlocked(D.missables, s.progress)
+    .map((m) => ({ ...m, soon: m.expires - s.progress <= 1, done: ticked.has(m.id) }))
+    .sort((a, b) => a.done - b.done || b.soon - a.soon || a.expires - b.expires);
+}
+export const missablesPending = (s, D) => openMissables(s, D).filter((m) => !m.done);
+
+// Next Family Savings goal from the goals unlocked so far (later tiers stay hidden).
+// Measured against protected cash (bank / savings).
+export function savingsGoal(s, D) {
+  const goals = unlocked(D.rules, s.progress).filter((r) => r.type === 'savings_goal').sort((a, b) => a.amount - b.amount);
+  if (!goals.length) return null;
+  const bank = s.cash.bank;
+  const i = goals.findIndex((g) => bank < g.amount);
+  if (i < 0) return { reached: true, n: goals.length, goal: goals[goals.length - 1].amount, pct: 100 };
+  const prev = i ? goals[i - 1].amount : 0;
+  return { reached: false, n: i + 1, goal: goals[i].amount, pct: Math.max(0, Math.min(100, Math.round(((bank - prev) / (goals[i].amount - prev)) * 100))) };
 }

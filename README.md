@@ -37,6 +37,9 @@ It's opinionated and fairly niche. It isn't a guide or a walkthrough, and it won
 - **Earn.** Every way to make money you've unlocked so far, with $/hour, heat and the gear it needs. Methods you've never tried get flagged, and ones that just unlocked get a "New" badge.
 - **Ops.** Pick a mood for the session (stealth, balanced, high heat…) and get a few plays that fit it. There's also a pre-flight check (supplies stocked, cash banked, save made) and a kit built only from what you own.
 - **Vault.** A plan for the 15 manual save slots: chapter anchors, pre-mission checkpoints and sandbox forks. It warns you one mission before a point of no return.
+- **Before you move on.** A checklist of things you can still lose for good right now: one-time pickups, outfits, timed jobs and choices. It only lists what's open at your progress, and marks anything that closes after your next mission.
+- **Your own $/hour.** Time a run, log what you made, and Earn ranks methods by your real rate instead of a guess.
+- **Savings goals.** The cash widget tracks your next Family Savings goal, including the bonuses for hitting them in time.
 - **Locker.** Your inventory and where everything actually is, which garage bay each car is in (with a warning when two share one), and a what-if cart for purchases.
 - **Save cards.** Back up your whole board as a picture in your Photos app, and restore by choosing it again. No files to manage.
 

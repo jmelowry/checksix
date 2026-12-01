@@ -1,6 +1,7 @@
 // Every way to make money unlocked at your progress. The point is discovery:
 // surface methods you've never tried and ones that just unlocked.
 import { I } from '../icons.js';
+import { runButtons } from './runbtn.js';
 import { esc, money, payoutText, earnMethods, EARN_SORTS, reqLabel, catalogItem } from '../logic.js';
 
 const CAT_ICON = {
@@ -20,7 +21,7 @@ function card(m, s, D, isNew, showCat = true) {
     <div class="earn-head">
       <span class="tile ${m.ready ? 't-sun' : 't-dim'}">${CAT_ICON[m.category] || I.cash}</span>
       <div class="grow">${showCat ? `<small class="over">${esc(m.category)}</small>` : ''}<h3>${esc(m.name)}</h3></div>
-      <div class="earn-rate">${m.perHour ? `<b class="num">${money(m.perHour)}</b><small>per hour</small>` : `<b class="num">${payoutText(m)}</b><small>${m.payout ? 'per run' : 'payout'}</small>`}</div>
+      <div class="earn-rate">${m.perHour ? `<b class="num">${money(m.perHour)}</b><small>${m.mine ? `per hour · yours (${m.myRuns} run${m.myRuns > 1 ? 's' : ''})` : 'per hour'}</small>` : `<b class="num">${payoutText(m)}</b><small>${m.payout ? 'per run' : 'payout'}</small>`}</div>
     </div>
     <div class="badges">
       ${isNew ? '<span class="tag sun">New</span>' : ''}
@@ -36,7 +37,7 @@ function card(m, s, D, isNew, showCat = true) {
     </div>
     ${m.missing.length ? `<p class="need">${I.lock} Needs ${m.missing.map((r) => esc(reqLabel(D, r, s.progress))).join(', ')}</p>` : ''}
     ${nudges ? `<div class="nudges">${nudges}</div>` : ''}
-    ${m.ready ? `<button class="btn alt sm-btn" data-act="completeRun" data-arg="${m.id}">Done it${m.mid ? ` · <span class="num">+${money(m.mid)}</span>` : ''}</button>` : ''}
+    ${m.ready ? runButtons(m, s, true) : ''}
   </article>`;
 }
 
@@ -60,7 +61,7 @@ export function earn(s, D, sort, newIds) {
     <div><b class="num">${ready.length}</b><small>ready now</small></div>
     <div><b class="num t-fresh">${untried.length}</b><small>never tried</small></div>
   </div>
-  ${best ? `<div class="note good">${I.bolt}<span>Best repeatable rate right now: <b>${esc(best.name)}</b>, about ${money(best.perHour)}/hr.</span></div>` : ''}
+  ${best ? `<div class="note good">${I.bolt}<span>Best repeatable rate right now: <b>${esc(best.name)}</b>, about ${money(best.perHour)}/hr${best.mine ? ' from your own runs' : ''}.</span></div>` : ''}
   ${untried.length && untried.length < grind.length ?`<div class="note fresh">${I.eye}<span>You haven't tried ${untried.slice(0, 3).map((m) => `<b>${esc(m.name)}</b>`).join(', ')}${untried.length > 3 ? ` and ${untried.length - 3} more` : ''}.</span></div>` : ''}
   <div class="seg" style="margin-top:16px">${[['type', 'By type'], ['pay', 'Best pay'], ['heat', 'Lowest heat']].map(([k, v]) =>
     `<button class="${sort === k ? 'on' : ''}" data-act="earnSort" data-arg="${k}">${v}</button>`).join('')}</div>

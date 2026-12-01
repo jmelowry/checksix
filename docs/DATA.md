@@ -37,7 +37,8 @@ npm run data:push   # rebuild, then upload all three to R2; the live app picks i
 - **`missions`**: play order in `seq` (103 missions, following IGN's chapter lists). Chapter 3 can mostly be played in any order, so `seq` there follows the Story Recap menu. Rows with `seq = NULL` and `status = 'disputed'` stay out of the app until someone confirms them in-game (none at the moment). `ponr = 1` makes the radar warn while that mission is next.
 - **`methods`**: ways to make money. They feed the Earn and Ops tabs. `moods` is a JSON array of `stealth`, `balanced`, `heat`, `story` and `sandbox`. `requires` and `recommends` hold catalog ids (or `kind:<k>` / `slot:<s>`).
 - **`catalog`**: things you can own: tools, garages (`kind = 'property'`, with `capacity`), and so on. `price = 0` means it's a free or story reward.
-- **`rules`**: thresholds for the what-if cart, such as the bank-balance requirement for a discount.
+- **`missables`**: the "Before you move on" checklist. Each row is visible while `unlock <= progress < expires`. For something inside a mission, the window is just that mission (`unlock = seq - 1`, `expires = seq`), and the text says "next mission" without naming it, because the app keeps the next title hidden. Never write how far away a cutoff is.
+- **`rules`**: `savings_goal` rows are the Family Savings goals, each shown once its tier is reached. `min_bank` rows (none right now) are thresholds for the what-if cart.
 - **`meta`**: version, `pocket_limit` (when to nudge banking) and `pocket_cap`.
 
 ## Known gaps

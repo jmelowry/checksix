@@ -53,6 +53,7 @@ export function exportAppData(db) {
       note: m.note, confidence: m.confidence,
     })),
     rules: db.prepare('SELECT id, type, amount, unlock, label FROM rules').all().map((r) => ({ ...r })),
+    missables: db.prepare('SELECT id, title, hint, kind, unlock, expires FROM missables ORDER BY unlock, expires, id').all().map((r) => ({ ...r })),
   };
 }
 

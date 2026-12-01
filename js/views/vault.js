@@ -1,5 +1,5 @@
 import { I } from '../icons.js';
-import { BUCKETS, esc, money, pad, ago, gateLabel, cutoffImminent, cutoffNote, exposure, hygiene, unlocked, suggestSlot } from '../logic.js';
+import { BUCKETS, esc, money, pad, ago, gateLabel, cutoffImminent, cutoffNote, exposure, hygiene, unlocked, suggestSlot, openMissables } from '../logic.js';
 
 function slotCard(x, s, D, next) {
   const st = x.stamp;
@@ -10,6 +10,23 @@ function slotCard(x, s, D, next) {
       <span class="stag">${esc(st.tag || 'Untitled')}</span><small>${ago(st.at)}</small>`
     : `<small class="sempty">${next ? 'Use next' : 'Empty'}</small>`}
   </button>`;
+}
+
+const MISS_ICON = { item: I.bag, job: I.bolt, scene: I.eye, choice: I.alert, money: I.cash };
+
+// Only what's open at the current progress; ticked items sink to the bottom.
+function missableList(s, D) {
+  const list = openMissables(s, D);
+  if (!list.length) return '';
+  const left = list.filter((m) => !m.done).length;
+  return `<section><h2>Before you move on ${left ? `<span class="tag warn">${left} open</span>` : '<span class="tag ok">All handled</span>'}</h2>
+    <ul class="group miss">${list.map((m) => `
+      <li class="${m.done ? 'done' : ''}">
+        <label class="check"><input type="checkbox" data-tick="${m.id}" ${m.done ? 'checked' : ''} aria-label="Handled: ${esc(m.title)}"><span>${I.check}</span></label>
+        <div class="grow"><b>${esc(m.title)}</b><small>${esc(m.hint)}</small></div>
+        ${m.soon && !m.done ? '<span class="tag crit">Next mission</span>' : `<span class="tile t-dim">${MISS_ICON[m.kind] || I.bolt}</span>`}
+      </li>`).join('')}</ul>
+    <p class="foot">${I.lock} Only shows what you can still get at this point. Nothing ahead of you is listed.</p></section>`;
 }
 
 export function vault(s, D) {
@@ -32,6 +49,7 @@ export function vault(s, D) {
       ${row(hy.level === 'ok', I.save, 'Lock an anchor save', 'Use a chapter-anchor slot')}
     </ul>` : ''}
   </section>
+  ${missableList(s, D)}
   ${Object.entries(BUCKETS).map(([b, label]) => {
     const next = suggestSlot(s, b);
     return `<section><h2>${label}</h2><div class="slots">

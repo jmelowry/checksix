@@ -86,6 +86,9 @@ test('real data: built JSON matches the SQL source and stays spoiler-gateable', 
     assert.ok(Number.isInteger(row.unlock) && row.unlock >= 0 && row.unlock <= max, `bad unlock on ${row.id}`);
     if (row.expires != null) assert.ok(row.missable && row.expires > row.unlock && row.expires <= max, `bad expires on ${row.id}`);
   }
+  for (const m of fresh.missables) {
+    assert.ok(Number.isInteger(m.unlock) && m.unlock >= 0 && m.unlock < m.expires && m.expires <= max, `bad window on ${m.id}`);
+  }
   // a missable is listed inside its window and gone after it
   for (const pb of fresh.playbooks.filter((p) => p.expires != null)) {
     assert.ok(L.unlocked(fresh.playbooks, pb.unlock).includes(pb), `${pb.id} missing at unlock`);
@@ -124,4 +127,52 @@ test('fuzzy find over unlocked items never reveals a locked one, even by exact n
   assert.ok(!addSuggestions(s, D, '').includes(`data-arg="${locked.id}"`));
   // and it appears once unlocked
   assert.ok(addSuggestions(state({ progress: locked.unlock }), D, locked.name).includes(`data-arg="${locked.id}"`));
+});
+
+test('missables show only inside their window, flag the next-mission ones, and sink when ticked', () => {
+  const D2 = { ...D, missables: [
+    { id: 'a', title: 'A', hint: '', kind: 'item', unlock: 4, expires: 5 },
+    { id: 'b', title: 'B', hint: '', kind: 'job', unlock: 2, expires: 9 },
+    { id: 'c', title: 'C', hint: '', kind: 'item', unlock: 6, expires: 8 },
+  ] };
+  const ids = (p, t = []) => L.openMissables(state({ progress: p, ticked: t }), D2).map((m) => `${m.id}${m.soon ? '!' : ''}${m.done ? '✓' : ''}`);
+  assert.deepEqual(ids(1), []);
+  assert.deepEqual(ids(4), ['a!', 'b']);          // a closes after the next mission
+  assert.deepEqual(ids(5), ['b']);                // a is gone, c not open yet: never mentioned early
+  assert.deepEqual(ids(8), ['b!']);
+  assert.deepEqual(ids(4, ['a']), ['b', 'a!✓']);  // ticked sinks to the bottom (badge hidden in the UI)
+  assert.equal(L.missablesPending(state({ progress: 4, ticked: ['a'] }), D2).length, 1);
+});
+
+test('your own timed runs set the rate and beat guide figures', () => {
+  const s = state({ progress: 99, runs: { 'pb-quick': [{ min: 10, cash: 1000 }, { min: 20, cash: 2000 }] } });
+  assert.deepEqual(L.myRate(s, 'pb-quick'), { rate: 100, runs: 2, min: 30, cash: 3000 });
+  assert.equal(L.myRate(s, 'nope'), null);
+  assert.equal(L.myRate(state({ runs: { x: [{ min: 0, cash: 500 }] } }), 'x'), null); // no zero-minute rates
+  const m = L.earnMethods(s, D).find((p) => p.id === 'pb-quick');
+  assert.ok(m.mine && m.perHour === 6000 && m.myRuns === 2);
+  assert.equal(L.elapsed(65000), '1:05');
+  assert.equal(L.elapsed(3725000), '1:02:05');
+});
+
+test('savings goals only count tiers unlocked so far', () => {
+  const D2 = { ...D, rules: [
+    { id: 'g1', type: 'savings_goal', amount: 5000, unlock: 1 },
+    { id: 'g2', type: 'savings_goal', amount: 100000, unlock: 5 },
+  ] };
+  const at = (p, bank) => L.savingsGoal(state({ progress: p, cash: { bank, pocket: 0, stash: 0 } }), D2);
+  assert.equal(at(0, 0), null);
+  assert.deepEqual(at(1, 2500), { reached: false, n: 1, goal: 5000, pct: 50 });
+  assert.equal(at(1, 9000).reached, true);         // goal 2 not unlocked yet, so it isn't hinted at
+  assert.deepEqual(at(5, 52500), { reached: false, n: 2, goal: 100000, pct: 50 });
+});
+
+test('service worker precaches every app module, so the app works offline', async () => {
+  const { readdirSync } = await import('node:fs');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const files = [
+    ...readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `./js/${f}`),
+    ...readdirSync(new URL('../js/views/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `./js/views/${f}`),
+  ];
+  for (const f of files) assert.ok(sw.includes(`'${f}'`), `${f} missing from sw.js SHELL`);
 });

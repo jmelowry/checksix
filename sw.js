@@ -1,11 +1,11 @@
 // Network-first with cache fallback: always fresh while developing or online,
 // fully usable offline. Bump CACHE on release to drop old entries.
-const CACHE = 'checksix-v0.8.0';
+const CACHE = 'checksix-v0.9.0';
 const SHELL = [
   './', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/store.js', './js/logic.js', './js/ui.js', './js/savecard.js', './js/icons.js',
   './js/views/header.js', './js/views/ops.js', './js/views/locker.js',
-  './js/views/vault.js', './js/views/sheets.js', './js/views/onboarding.js', './js/views/earn.js',
+  './js/views/vault.js', './js/views/sheets.js', './js/views/onboarding.js', './js/views/earn.js', './js/views/runbtn.js',
   './data/game-data.json',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];

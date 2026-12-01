@@ -1,5 +1,5 @@
 import { I } from '../icons.js';
-import { esc, money, exposure, hygiene, chapterFor, gateLabel, storyDone, cutoffImminent, cutoffNote } from '../logic.js';
+import { esc, money, exposure, hygiene, chapterFor, gateLabel, storyDone, cutoffImminent, cutoffNote, savingsGoal } from '../logic.js';
 
 const RING = { ok: 1, warn: 0.55, crit: 0.2 };
 
@@ -17,6 +17,7 @@ export function header(s, D) {
   const ex = exposure(s, D);
   const hy = hygiene(s, D);
   const pct = ex.total ? Math.round((ex.prot / ex.total) * 100) : 100;
+  const sg = savingsGoal(s, D);
   return `
   <div class="appbar">
     <div class="appid"><span class="glyph">${I.six}</span>Check Six</div>
@@ -45,6 +46,8 @@ export function header(s, D) {
       <div class="right"><span class="w-label">Exposed ${I.cash}</span><span class="w-big num t-${ex.level}">${money(ex.exp)}</span></div>
     </div>
     <div class="bar"><i class="prot" style="width:${pct}%"></i><i class="exp lvl-${ex.level}" style="width:${100 - pct}%"></i></div>
+    ${sg ? `<div class="goal"><span>${sg.reached ? `${I.check} Every savings goal so far reached` : `${I.star} Savings goal ${sg.n}: <b class="num">${money(sg.goal)}</b>`}</span><span class="num">${sg.pct}%</span></div>
+    <div class="bar thin"><i class="goal-fill" style="width:${sg.pct}%"></i></div>` : ''}
   </button>
   ${cutoffImminent(D, s.progress) ? `
   <button class="radar" data-act="tab" data-arg="vault">
@@ -54,7 +57,11 @@ export function header(s, D) {
   </button>` : ''}`;
 }
 
-export const tabbar = (tab, earnDot) => [
+export const tabbar = (tab, earnDot, vaultDot) => [
   ['ops', 'Ops', I.ops], ['earn', 'Earn', I.cash], ['locker', 'Locker', I.locker], ['vault', 'Vault', I.vault],
-].map(([id, label, ico]) => `<button class="${tab === id ? 'on' : ''}" data-act="tab" data-arg="${id}" ${id === 'earn' && earnDot ? 'aria-label="Earn, new ways unlocked"' : ''}>
-  ${ico}<span>${label}</span>${id === 'earn' && earnDot ? '<i class="dot-new"></i>' : ''}</button>`).join('');
+].map(([id, label, ico]) => {
+  const dot = (id === 'earn' && earnDot) || (id === 'vault' && vaultDot);
+  const aria = id === 'earn' && earnDot ? 'Earn, new ways unlocked' : id === 'vault' && vaultDot ? 'Vault, something closes after your next mission' : '';
+  return `<button class="${tab === id ? 'on' : ''}" data-act="tab" data-arg="${id}" ${aria ? `aria-label="${aria}"` : ''}>
+  ${ico}<span>${label}</span>${dot ? '<i class="dot-new"></i>' : ''}</button>`;
+}).join('');

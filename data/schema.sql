@@ -59,6 +59,21 @@ CREATE TABLE methods (
   source_ids  TEXT NOT NULL
 );
 
+-- Things you can lose for good. Shown only while unlock <= progress < expires, so the checklist
+-- never mentions anything ahead of the player. For something inside a mission, the window is just
+-- that mission (unlock = seq - 1, expires = seq) and the text must not name it: the app keeps the
+-- next mission's title hidden. Nothing in the app ever says how far away `expires` is.
+CREATE TABLE missables (
+  id         TEXT PRIMARY KEY,
+  title      TEXT NOT NULL,               -- short, spoiler-safe
+  hint       TEXT NOT NULL,               -- what to do, in our own words
+  kind       TEXT NOT NULL CHECK (kind IN ('item', 'job', 'scene', 'choice', 'money')),
+  unlock     INTEGER NOT NULL,
+  expires    INTEGER NOT NULL,            -- gone once this many missions are done
+  confidence TEXT NOT NULL CHECK (confidence IN ('high', 'medium', 'low')),
+  source_ids TEXT NOT NULL
+);
+
 CREATE TABLE catalog (
   id         TEXT PRIMARY KEY,
   kind       TEXT NOT NULL CHECK (kind IN ('gear', 'vehicle', 'tool', 'property')),

@@ -1,8 +1,9 @@
 import { I, KIND_ICON } from '../icons.js';
+import { runButtons } from './runbtn.js';
 import { MOODS, LOCATIONS, esc, money, payoutText, rankPlaybooks, kit, preflight, reqLabel, catalogItem } from '../logic.js';
 
 const heat = (n) => `<span class="heat" aria-label="heat ${n} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
-const PF_ICON = { supplies: I.shield, special: I.bag, cash: I.cash, save: I.save };
+const PF_ICON = { supplies: I.shield, special: I.bag, cash: I.cash, save: I.save, missables: I.bolt };
 
 function playCard(p, s, D, best) {
   const nudges = p.gaps.map((id) => {
@@ -19,13 +20,13 @@ function playCard(p, s, D, best) {
     <h3>${esc(p.name)}</h3>
     <p class="play-note">${esc(p.note || '')}</p>
     <div class="stats">
-      ${p.minutes ? `<span class="stat">${I.clock}<b class="num">${p.minutes}m</b></span>` : ''}
+      ${p.mine ? `<span class="stat">${I.clock}<b class="num">${money(p.perHour)}/hr</b><small>yours</small></span>` : p.minutes ? `<span class="stat">${I.clock}<b class="num">${p.minutes}m</b></span>` : ''}
       <span class="stat">${I.flame}${heat(p.heat)}</span>
       <span class="stat">${I.cash}<b class="num">${payoutText(p)}</b></span>
     </div>
     ${p.missing.length ? `<p class="need">${I.lock} Needs ${p.missing.map((r) => esc(reqLabel(D, r, s.progress))).join(', ')}</p>` : ''}
     ${nudges ? `<div class="nudges">${nudges}</div>` : ''}
-    <button class="btn ${p.ready ? '' : 'alt'}" data-act="completeRun" data-arg="${p.id}" ${p.ready ? '' : 'disabled'}>Done it${p.mid ? ` · <span class="num">+${money(p.mid)}</span>` : ''}</button>
+    ${p.ready ? runButtons(p, s) : '<button class="btn alt" disabled>Done it</button>'}
   </article>`;
 }
 

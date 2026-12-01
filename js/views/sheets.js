@@ -44,6 +44,24 @@ export const sheets = {
       <div class="sheet-actions">${close}<button class="btn" type="submit">${I.plus} Add</button></div>
     </form>`,
 
+  logRun: (s, D) => {
+    const t = s.timer;
+    const pb = D.playbooks.find((p) => p.id === t.id);
+    const mins = Math.max(1, Math.round((Date.now() - t.start) / 60000));
+    const [lo, hi] = pb?.payout || [null, null];
+    const guess = lo != null && hi != null ? Math.round((lo + hi) / 2) : '';
+    return `${grab}
+    <h3>Log run</h3>
+    <p class="foot" style="margin-top:-6px">${esc(t.name)}. Your logged runs set your own $/hour on Earn.</p>
+    <form data-submit="logRun">
+      <div class="grid2">
+        ${num('min', `${I.clock} Minutes`, mins)}
+        <label class="field"><span>${I.cash} Cash made</span><input type="number" inputmode="numeric" min="0" step="1" name="cash" value="${guess}" placeholder="0" required></label>
+      </div>
+      <div class="sheet-actions"><button type="button" class="btn alt danger" data-act="discardRun">Discard</button><button class="btn" type="submit">Log it</button></div>
+    </form>`;
+  },
+
   cash: (s) => `${grab}
     <h3>Cash</h3>
     <form data-submit="setCash">

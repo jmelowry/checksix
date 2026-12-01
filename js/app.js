@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import { earn } from './views/earn.js';
-import { pay, simulate, catalogItem, fuzzyFind, normText, earnMethods, unseenEarn, money, pad, storyDone, gateLabel, maxChapter, minChapter, chapterLen, locate } from './logic.js';
+import { pay, simulate, catalogItem, fuzzyFind, normText, earnMethods, unseenEarn, missablesPending, elapsed, esc, money, pad, storyDone, gateLabel, maxChapter, minChapter, chapterLen, locate } from './logic.js';
 import { openSheet, closeSheet, toast } from './ui.js';
 import { header, tabbar } from './views/header.js';
 import { onboarding, newOnboarding, OB_STEPS } from './views/onboarding.js';
@@ -16,6 +16,12 @@ const env = { canInstall: false, persisted: false, installEvt: null };
 const $ = (id) => document.getElementById(id);
 const uid = () => Math.random().toString(36).slice(2, 10);
 
+// Live run timers: every [data-elapsed] element shows time since its start timestamp.
+function tick() {
+  document.querySelectorAll('[data-elapsed]').forEach((el) => { el.textContent = elapsed(Date.now() - +el.dataset.elapsed); });
+}
+setInterval(tick, 1000);
+
 function render() {
   const s = store.get();
   if (!s.onboarded && !ui.ob) ui.ob = newOnboarding(s, D);
@@ -30,7 +36,12 @@ function render() {
     : ui.tab === 'vault' ? vault(s, D)
       : ui.tab === 'earn' ? earn(s, D, ui.earnSort, ui.earnNew)
         : ops(s, D);
-  $('tabbar').innerHTML = tabbar(ui.tab, unseenEarn(s, D).length > 0);
+  const t = s.timer;
+  $('runpill').hidden = !t;
+  document.body.classList.toggle('timing', !!t);
+  $('runpill').innerHTML = t ? `<span class="rp-dot"></span><span class="rp-name">${esc(t.name)}</span><b class="num" data-elapsed="${t.start}"></b><button class="chip sm" data-act="stopRun">Stop</button>` : '';
+  tick();
+  $('tabbar').innerHTML = tabbar(ui.tab, unseenEarn(s, D).length > 0, missablesPending(s, D).some((m) => m.soon));
 }
 
 const newItem = (c, location) => ({
@@ -103,6 +114,14 @@ const actions = {
   },
   mood: (m) => store.update((s) => { s.mood = m; }),
 
+  startRun: (id) => {
+    const pb = earnMethods(store.get(), D).find((p) => p.id === id);
+    if (!pb || store.get().timer) return;
+    store.update((s) => { s.timer = { id, name: pb.name, start: Date.now() }; });
+    toast(`Timing ${pb.name}`);
+  },
+  stopRun: () => { if (store.get().timer) openSheet(sheets.logRun(store.get(), D)); },
+  discardRun: () => { closeSheet(); store.update((s) => { s.timer = null; }); toast('Run discarded'); },
   completeRun: (id) => {
     const pb = earnMethods(store.get(), D).find((p) => p.id === id);
     if (!pb) return;
@@ -213,6 +232,21 @@ const forms = {
   obCash: (f) => obGo((ob) => { ob.bank = +f.bank || 0; ob.pocket = +f.pocket || 0; ob.step = 'gear'; }),
   obSave: (f) => obGo((ob) => { ob.slot = f.slot ? +f.slot : null; ob.tag = f.tag || ''; ob.step = 'done'; }),
   setCash: (f) => store.update((s) => { s.cash = { bank: +f.bank || 0, pocket: +f.pocket || 0, stash: +f.stash || 0 }; }, 'Updated cash'),
+  logRun: (f) => {
+    const t = store.get().timer;
+    if (!t) return;
+    const min = Math.max(1, Math.round(+f.min || 0));
+    const cash = Math.max(0, Math.round(+f.cash || 0));
+    store.update((s) => {
+      s.runs = { ...s.runs, [t.id]: [...(s.runs?.[t.id] || []), { min, cash, at: Date.now() }].slice(-50) };
+      s.cash.pocket += cash;
+      s.tried = { ...s.tried, [t.id]: (s.tried[t.id] || 0) + 1 };
+      s.supplies = 'refill';
+      s.hygiene.runs += 1;
+      s.timer = null;
+    }, `Ran ${t.name}: ${money(cash)} in ${min} min`);
+    toast(`${money(cash)} in ${min} min logged`);
+  },
   addItem: (f) => {
     const q = (f.q || '').trim();
     let c = f.ref && f.ref !== '__custom' ? catalogItem(D, f.ref, store.get().progress) : null;
@@ -280,6 +314,9 @@ function bind() {
     const el = e.target;
     if (el.dataset.uid && el.dataset.field) {
       store.update((s) => { const it = s.inventory.find((i) => i.uid === el.dataset.uid); if (it) it[el.dataset.field] = el.value.trim(); });
+    } else if (el.dataset.tick) {
+      const id = el.dataset.tick;
+      store.update((s) => { s.ticked = el.checked ? [...new Set([...(s.ticked || []), id])] : (s.ticked || []).filter((x) => x !== id); });
     } else if (el.dataset.sim) {
       store.update((s) => { s.simPicks = el.checked ? [...s.simPicks, el.dataset.sim] : s.simPicks.filter((x) => x !== el.dataset.sim); });
     } else if (el.matches('[data-import]') && el.files[0]) {

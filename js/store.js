@@ -15,6 +15,9 @@ export const defaults = () => ({
   simPicks: [],             // catalog ids toggled on in Simulate
   tried: {},                // playbook id → times completed
   seenEarn: [],             // playbook ids already shown on the Earn tab
+  ticked: [],               // missable ids the player has dealt with
+  runs: {},                 // playbook id → [{min, cash, at}] from the run timer
+  timer: null,              // {id, name, start} while a run is being timed
   saves: Array.from({ length: 15 }, (_, i) => ({ slot: i + 1, bucket: BUCKETS(i), stamp: null })),
   hygiene: { runs: 0, missions: 0, lastSaveAt: null, lastSlot: null },
   log: [],
