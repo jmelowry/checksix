@@ -53,3 +53,12 @@ test('bay conflicts detected', () => {
   const s = state({ inventory: [{ kind: 'vehicle', bay: '2', name: 'A' }, { kind: 'vehicle', bay: '2', name: 'B' }] });
   assert.deepEqual(L.bayConflicts(s), [{ bay: '2', names: ['A', 'B'] }]);
 });
+
+test('onboarding locate maps chapter + finished count to progress', () => {
+  const ch1 = L.chapterStart(D, 1);
+  assert.equal(L.locate(D, 1, 0), ch1);
+  assert.equal(L.locate(D, 1, 2), ch1 + 2);
+  // finishing the whole chapter lands on the next chapter's first mission
+  assert.equal(L.locate(D, 1, 99), L.chapterStart(D, 2));
+  assert.equal(L.chapterHasTitles(D, 1), false);
+});

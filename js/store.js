@@ -4,7 +4,8 @@ const BUCKETS = (i) => (i < 3 ? 'anchor' : i < 11 ? 'checkpoint' : 'fork');
 
 export const defaults = () => ({
   v: 1,
-  progress: 0,              // story missions completed
+  onboarded: false,
+  progress: 0,             // story missions completed
   mood: 'balanced',
   cash: { bank: 0, pocket: 0, stash: 0 },
   armor: 'ready',           // 'ready' | 'refill'

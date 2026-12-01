@@ -1,22 +1,31 @@
+import { I, KIND_ICON } from '../icons.js';
 import { MOODS, LOCATIONS, esc, money, rankPlaybooks, loadout, preflight, reqLabel, catalogItem } from '../logic.js';
 
-const heatDots = (n) => `<span class="heat" aria-label="heat ${n} of 5">${'●'.repeat(n)}${'○'.repeat(5 - n)}</span>`;
-const where = (i) => `<span class="loc">${LOCATIONS[i.location] || 'Unplaced'}</span>`;
+const heat = (n) => `<span class="heat" aria-label="heat ${n} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+const PF_ICON = { armor: I.shield, heavy: I.ops, cash: I.cash, save: I.save };
 
-function playCard(p, s, D) {
+function playCard(p, s, D, best) {
   const nudges = p.gaps.map((id) => {
     const c = catalogItem(D, id, s.progress);
     const on = s.wishlist.includes(id);
-    return `<button class="nudge" data-act="wish" data-arg="${id}">${on ? '★ On wishlist' : '+ Wishlist'}: ${esc(c.name)}</button>`;
+    return `<button class="nudge ${on ? 'on' : ''}" data-act="wish" data-arg="${id}">${I.star} ${on ? 'Wishlisted' : 'Would help'}: ${esc(c.name)}</button>`;
   }).join('');
   return `
-  <article class="play ${p.ready ? '' : 'blocked'}">
-    <header><h3>${esc(p.name)}</h3>${p.missable ? '<span class="tag warn">Missable</span>' : ''}</header>
-    <p class="muted">${esc(p.note || '')}</p>
-    <div class="stats mono"><span>${p.minutes} min</span>${heatDots(p.heat)}<span>${money(p.payout[0])}–${money(p.payout[1])}</span></div>
-    ${p.missing.length ? `<p class="need">Needs ${p.missing.map((r) => esc(reqLabel(D, r, s.progress))).join(', ')}</p>` : ''}
+  <article class="play ${p.ready ? '' : 'blocked'} ${best ? 'best' : ''}">
+    <div class="play-top">
+      ${best ? '<span class="tag sun">Top play</span>' : ''}
+      ${p.missable ? '<span class="tag warn">Missable</span>' : ''}
+    </div>
+    <h3>${esc(p.name)}</h3>
+    <p class="play-note">${esc(p.note || '')}</p>
+    <div class="stats">
+      <span class="stat">${I.clock}<b class="num">${p.minutes}m</b></span>
+      <span class="stat">${I.flame}${heat(p.heat)}</span>
+      <span class="stat">${I.cash}<b class="num">${money(p.payout[0])}–${money(p.payout[1]).slice(1)}</b></span>
+    </div>
+    ${p.missing.length ? `<p class="need">${I.lock} Needs ${p.missing.map((r) => esc(reqLabel(D, r, s.progress))).join(', ')}</p>` : ''}
     ${nudges ? `<div class="nudges">${nudges}</div>` : ''}
-    <button class="primary" data-act="completeRun" data-arg="${p.id}" ${p.ready ? '' : 'disabled'}>Complete run · +${money(p.mid)} est.</button>
+    <button class="btn ${p.ready ? '' : 'alt'}" data-act="completeRun" data-arg="${p.id}" ${p.ready ? '' : 'disabled'}>Done it · <span class="num">+${money(p.mid)}</span></button>
   </article>`;
 }
 
@@ -25,36 +34,36 @@ export function ops(s, D) {
   const pf = preflight(s, D);
   const gaps = pf.filter((c) => !c.ok).length;
   const lo = loadout(s);
+  const loc = (i) => `<small class="loc">${I.pin} ${LOCATIONS[i.location] || 'Unplaced'}</small>`;
   return `
-  <section class="card">
-    <h2>Session intent</h2>
-    <div class="chips">${MOODS.map((m) => `<button class="chip ${s.mood === m.id ? 'on' : ''}" data-act="mood" data-arg="${m.id}">${m.label}</button>`).join('')}</div>
+  <h1 class="ptitle">Ops<small>Tonight's plan</small></h1>
+  <div class="chips scroll">${MOODS.map((m) => `<button class="chip ${s.mood === m.id ? 'on' : ''}" data-act="mood" data-arg="${m.id}">${m.label}</button>`).join('')}</div>
+
+  <section>
+    ${plays.length ? plays.map((p, i) => playCard(p, s, D, i === 0 && p.ready)).join('') : '<p class="empty">No plays unlocked for this mood yet.</p>'}
   </section>
 
   <section>
-    <h2>Playbook <small>${plays.length} opening${plays.length === 1 ? '' : 's'}</small></h2>
-    ${plays.length ? plays.map((p) => playCard(p, s, D)).join('') : '<p class="empty">No plays unlocked for this intent yet.</p>'}
-  </section>
-
-  <section class="card">
     <h2>Pre-flight ${gaps ? `<span class="tag crit">${gaps} gap${gaps > 1 ? 's' : ''}</span>` : '<span class="tag ok">Cleared</span>'}</h2>
-    <ul class="checks">${pf.map((c) => `
-      <li class="${c.ok ? 'ok' : 'bad'}"><span class="dot"></span>
-        <div><b>${c.label}</b>${c.detail ? `<small>${esc(c.detail)}</small>` : ''}</div>
-        ${c.ok ? '' : `<button class="ghost sm" data-act="${c.fix}">${c.fixLabel}</button>`}
+    <ul class="group">${pf.map((c) => `
+      <li><span class="tile ${c.ok ? 't-aqua' : 't-red'}">${c.ok ? I.check : PF_ICON[c.id]}</span>
+        <div class="grow"><b>${c.label}</b>${c.detail ? `<small>${esc(c.detail)}</small>` : ''}</div>
+        ${c.ok ? '' : `<button class="chip sm" data-act="${c.fix}">${c.fixLabel}</button>`}
       </li>`).join('')}</ul>
   </section>
 
-  <section class="card">
+  <section>
     <h2>Loadout <small>owned gear only</small></h2>
-    <ul class="list">
-      ${lo.picks.map((p) => `<li><span class="slotname">${p.label}</span>
-        <div class="grow">${p.item ? `<b>${esc(p.item.name)}</b>${where(p.item)}` : '<span class="muted">— none owned</span>'}</div></li>`).join('')}
-      <li><span class="slotname">Vehicle</span><div class="grow">${lo.vehicle
-        ? `<b>${esc(lo.vehicle.name)}</b> ${lo.vehicle.status === 'hot' ? '<span class="tag hot">Hot</span>' : '<span class="tag ok">Clean</span>'}${lo.vehicle.bay ? `<small class="mono">Bay ${esc(lo.vehicle.bay)}</small>` : ''}`
-        : '<span class="muted">— none owned</span>'}</div></li>
-      <li><span class="slotname">Tools</span><div class="grow">${lo.tools.length ? lo.tools.map((t) => esc(t.name)).join(', ') : '<span class="muted">— none</span>'}</div></li>
+    <ul class="group">
+      ${lo.picks.map((p) => `<li><span class="tile ${p.item ? 't-sun' : 't-dim'}">${I.ops}</span>
+        <div class="grow"><small class="over">${p.label}</small>${p.item ? `<b>${esc(p.item.name)}</b>${loc(p.item)}` : '<span class="muted">None owned</span>'}</div></li>`).join('')}
+      <li><span class="tile ${lo.vehicle ? (lo.vehicle.status === 'hot' ? 't-red' : 't-sun') : 't-dim'}">${I.car}</span>
+        <div class="grow"><small class="over">Vehicle</small>${lo.vehicle
+          ? `<b>${esc(lo.vehicle.name)}</b><small>${lo.vehicle.status === 'hot' ? 'Hot, tracker on' : 'Registered'}${lo.vehicle.bay ? ` · Bay ${esc(lo.vehicle.bay)}` : ''}</small>`
+          : '<span class="muted">None owned</span>'}</div></li>
+      <li><span class="tile ${lo.tools.length ? 't-sun' : 't-dim'}">${KIND_ICON.tool}</span>
+        <div class="grow"><small class="over">Tools</small>${lo.tools.length ? `<b>${lo.tools.map((t) => esc(t.name)).join(', ')}</b>` : '<span class="muted">None</span>'}</div></li>
     </ul>
-    ${s.inventory.length ? '' : '<button class="ghost" style="width:100%;margin-top:8px" data-act="tab" data-arg="locker">Add gear in Locker →</button>'}
+    ${s.inventory.length ? '' : `<button class="btn alt" data-act="tab" data-arg="locker">Add gear in Locker ${I.chevron}</button>`}
   </section>`;
 }

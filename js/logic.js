@@ -46,7 +46,16 @@ export function missionInChapter(D, p) {
   const ch = D.missions[idx].chapter;
   return D.missions.slice(0, idx + 1).filter((m) => m.chapter === ch).length;
 }
-export const gateLabel = (D, p) => `CH ${chapterFor(D, p).id} · M ${pad(missionInChapter(D, p))}`;
+// Onboarding locator helpers. Callers must never render a chapter's length or
+// a mission title the player hasn't confirmed reaching.
+export const maxChapter = (D) => Math.max(...D.missions.map((m) => m.chapter));
+export const chapterStart = (D, ch) => D.missions.findIndex((m) => m.chapter === ch);
+export const chapterLen = (D, ch) => D.missions.filter((m) => m.chapter === ch).length;
+export const chapterHasTitles = (D, ch) => D.missions.filter((m) => m.chapter === ch).every((m) => m.title);
+// k = missions finished inside chapter ch → global progress (clamped; k past the end = next chapter's start).
+export const locate = (D, ch, k) => chapterStart(D, ch) + Math.min(k, chapterLen(D, ch));
+export const chapterName = (D, id) => D.chapters.find((c) => c.id === id)?.name || `Chapter ${id}`;
+export const gateLabel =(D, p) => `CH ${chapterFor(D, p).id} · M ${pad(missionInChapter(D, p))}`;
 // Radar looks exactly one mission ahead and never further.
 export const cutoffImminent = (D, p) => !!nextMission(D, p)?.ponr;
 

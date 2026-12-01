@@ -7,7 +7,7 @@ import { money, gateLabel, storyDone, exposure } from './logic.js';
 const W = 1080, CARD_H = 560, CELL = 6, MARGIN = 30;
 const COLS = Math.floor((W - MARGIN * 2) / CELL);
 const HEADER = 13;
-const DARK = '#0D0F14', MINT = '#00E5A8';
+const DARK = '#0B0A12', MINT = '#2EF2C8';
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -42,7 +42,7 @@ function drawCard(ctx, s, D, h) {
   ctx.fillStyle = DARK;
   ctx.fillRect(0, 0, W, h);
   const g = ctx.createLinearGradient(0, 0, W, 0);
-  g.addColorStop(0, '#FF3B7F'); g.addColorStop(1, '#FFB020');
+  g.addColorStop(0, '#FF2E88'); g.addColorStop(.55, '#FF6A3D'); g.addColorStop(1, '#FFC93D');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, 12);
   ctx.fillStyle = '#E8EAF0';

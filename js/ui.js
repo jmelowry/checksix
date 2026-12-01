@@ -4,8 +4,10 @@ const sheetEl = () => document.getElementById('sheet');
 export function openSheet(html) {
   const d = sheetEl();
   d.innerHTML = html;
+  d.tabIndex = -1;
   if (!d.open) d.showModal();
-  d.querySelector('input:not([type=hidden]), select')?.focus({ preventScroll: true });
+  // Focus the first field, or the sheet itself, never a destructive button.
+  (d.querySelector('input:not([type=hidden]):not([data-import]), select') || d).focus({ preventScroll: true });
 }
 export const closeSheet = () => sheetEl().open && sheetEl().close();
 

@@ -39,6 +39,7 @@ DECISIONS.md            v1 answers to the spec's open questions
 
 `data/game-data.json` is **placeholder data for exercising the mechanics**. The mission counts, cutoffs, prices and unlock points in it are not real game facts. Here's how to curate it:
 
+- `missions[]` can take an optional `title`. If every mission in a chapter has a title, onboarding switches from "how many have you finished?" to a one-at-a-time walk-through, where each title stays blurred until the player taps to reveal it.
 - `missions[]` lists the story missions in order. The progress counter is "missions completed", so `missions[progress]` is the mission you're on. Set `ponr: true` on a mission to trigger the amber radar while you're on it.
 - `catalog[]`, `playbooks[]` and `rules[]` each take `unlock: N`. The entry stays invisible until N story missions are done.
 - Playbook `requires` and `recommends` accept `slot:<sidearm|primary|heavy|melee>`, `kind:<vehicle|tool>`, or a catalog id.

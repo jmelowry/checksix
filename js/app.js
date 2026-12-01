@@ -1,7 +1,8 @@
 import * as store from './store.js';
-import { pay, simulate, catalogItem, rankPlaybooks, money, pad, storyDone, gateLabel } from './logic.js';
+import { pay, simulate, catalogItem, rankPlaybooks, money, pad, storyDone, gateLabel, maxChapter, chapterLen, locate } from './logic.js';
 import { openSheet, closeSheet, toast } from './ui.js';
-import { header } from './views/header.js';
+import { header, tabbar } from './views/header.js';
+import { onboarding, newOnboarding, OB_STEPS } from './views/onboarding.js';
 import { ops } from './views/ops.js';
 import { locker } from './views/locker.js';
 import { vault } from './views/vault.js';
@@ -9,17 +10,30 @@ import { sheets } from './views/sheets.js';
 import { encodeCard, decodeCard } from './savecard.js';
 
 let D;
-const ui = { tab: 'ops', lockerView: 'inventory' };
+const ui = { tab: 'ops', lockerView: 'inventory', ob: null };
 const env = { canInstall: false, persisted: false, installEvt: null };
 const $ = (id) => document.getElementById(id);
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 function render() {
   const s = store.get();
+  if (!s.onboarded && !ui.ob) ui.ob = newOnboarding(s, D);
+  document.body.classList.toggle('ob-mode', !!ui.ob);
+  if (ui.ob) {
+    $('hdr').innerHTML = '';
+    $('main').innerHTML = onboarding(ui.ob, s, D);
+    return;
+  }
   $('hdr').innerHTML = header(s, D);
   $('main').innerHTML = ui.tab === 'locker' ? locker(s, D, ui.lockerView) : ui.tab === 'vault' ? vault(s, D) : ops(s, D);
-  document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.arg === ui.tab));
+  $('tabbar').innerHTML = tabbar(ui.tab);
 }
+
+const newItem = (c, location) => ({
+  uid: uid(), ref: c.id, kind: c.kind, slot: c.slot, name: c.name, tier: c.tier,
+  location: location || (c.kind === 'vehicle' ? 'garage' : 'locker'), status: 'registered', bay: '',
+});
+const obGo = (fn) => { fn(ui.ob); render(); window.scrollTo(0, 0); };
 
 // Run a mutation with a one-tap undo toast.
 function withUndo(msg, fn, logMsg) {
@@ -99,14 +113,38 @@ const actions = {
     const r = simulate(s, D);
     withUndo(`Bought ${r.picked.length} item(s) for ${money(r.cost)}`, (st) => {
       pay(st.cash, r.cost);
-      r.picked.forEach((c) => st.inventory.push({
-        uid: uid(), ref: c.id, kind: c.kind, slot: c.slot, name: c.name, tier: c.tier,
-        location: c.kind === 'vehicle' ? 'garage' : 'locker', status: 'registered', bay: '',
-      }));
+      r.picked.forEach((c) => st.inventory.push(newItem(c)));
       const bought = new Set(r.picked.map((c) => c.id));
       st.wishlist = st.wishlist.filter((x) => !bought.has(x));
       st.simPicks = [];
     }, `Bought ${r.picked.map((c) => c.name).join(', ')}`);
+  },
+
+  // ----- onboarding -----
+  obStart: () => { closeSheet(); ui.ob = newOnboarding(store.get(), D); render(); window.scrollTo(0, 0); },
+  obCancel: () => { ui.ob = null; render(); },
+  obNext: (step) => obGo((ob) => { ob.step = step; ob.reveal = false; }),
+  obBack: () => obGo((ob) => { ob.step = OB_STEPS[Math.max(0, OB_STEPS.indexOf(ob.step) - 1)]; ob.reveal = false; }),
+  // Clamp silently at the last chapter: the stepper never displays how many exist.
+  obChapter: (d) => obGo((ob) => { ob.chapter = Math.max(0, Math.min(maxChapter(D), ob.chapter + +d)); ob.k = 0; }),
+  obCount: (d) => obGo((ob) => { ob.k = Math.max(0, Math.min(chapterLen(D, ob.chapter), ob.k + +d)); }),
+  obWalk: (dir) => obGo((ob) => { ob.k = Math.max(0, Math.min(chapterLen(D, ob.chapter), ob.k + (dir === 'back' ? -1 : 1))); ob.reveal = false; }),
+  obReveal: () => obGo((ob) => { ob.reveal = true; }),
+  obGear: (id) => obGo((ob) => { ob.gear = ob.gear.includes(id) ? ob.gear.filter((x) => x !== id) : [...ob.gear, id]; }),
+  obFinish: () => {
+    const ob = ui.ob;
+    const p = locate(D, ob.chapter, ob.k);
+    ui.ob = null;
+    ui.tab = 'ops';
+    store.update((s) => {
+      s.progress = p;
+      s.cash = { bank: +ob.bank || 0, pocket: +ob.pocket || 0, stash: 0 };
+      ob.gear.forEach((id) => { const c = catalogItem(D, id, p); if (c) s.inventory.push(newItem(c)); });
+      if (ob.slot) stampSlot(s, ob.slot, ob.tag || 'Set up in Field Ops');
+      else if (!ob.rerun) s.hygiene = { runs: 0, missions: 0, lastSaveAt: null, lastSlot: null };
+      s.onboarded = true;
+    }, `Placed at ${storyDone(D, p) ? 'story complete' : gateLabel(D, p)}`);
+    window.scrollTo(0, 0);
   },
 
   clearSlot: (n) => { closeSheet(); withUndo(`Cleared slot ${pad(n)}`, (s) => { s.saves[n - 1].stamp = null; }); },
@@ -134,6 +172,8 @@ const actions = {
 };
 
 const forms = {
+  obCash: (f) => obGo((ob) => { ob.bank = +f.bank || 0; ob.pocket = +f.pocket || 0; ob.step = 'gear'; }),
+  obSave: (f) => obGo((ob) => { ob.slot = f.slot ? +f.slot : null; ob.tag = f.tag || ''; ob.step = 'done'; }),
   setCash: (f) => store.update((s) => { s.cash = { bank: +f.bank || 0, pocket: +f.pocket || 0, stash: +f.stash || 0 }; }, 'Updated cash'),
   addItem: (f) => {
     const c = f.ref ? catalogItem(D, f.ref, store.get().progress) : null;
@@ -169,7 +209,8 @@ async function importFile(file) {
   try {
     const obj = file.type.startsWith('image/') ? await decodeCard(file) : JSON.parse(await file.text());
     if (!confirm('Replace this board with the backup?')) return;
-    store.importJSON(JSON.stringify(obj));
+    ui.ob = null;
+    store.importJSON(JSON.stringify({ ...obj, onboarded: true }));
     closeSheet();
     toast('Board restored');
   } catch (e) {
@@ -183,6 +224,10 @@ function bind() {
     if (!b || b.disabled || !actions[b.dataset.act]) return;
     e.preventDefault();
     actions[b.dataset.act](b.dataset.arg);
+  });
+  document.addEventListener('keydown', (e) => {
+    const el = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && el.matches('li[role=button][data-act]')) { e.preventDefault(); el.click(); }
   });
   document.addEventListener('change', (e) => {
     const el = e.target;
@@ -206,7 +251,7 @@ function bind() {
 }
 
 async function boot() {
-  D = await (await fetch('./data/game-data.json')).json();
+  D = await (await fetch('./data/game-data.json', { cache: 'no-cache' })).json();
   store.load();
   store.subscribe(render);
   bind();

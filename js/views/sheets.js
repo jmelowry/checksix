@@ -1,65 +1,63 @@
+import { I } from '../icons.js';
 import { BUCKETS, esc, money, pad, ago, gateLabel, storyDone } from '../logic.js';
 
-const close = '<button type="button" class="ghost" data-act="closeSheet">Cancel</button>';
+const grab = '<div class="grab"></div>';
+const close = '<button type="button" class="btn alt" data-act="closeSheet">Cancel</button>';
 const num = (name, label, v) => `<label class="field"><span>${label}</span><input type="number" inputmode="numeric" min="0" step="1" name="${name}" value="${v}"></label>`;
 
 export const sheets = {
-  cash: (s) => `
-    <h3>Cash on the board</h3>
+  cash: (s) => `${grab}
+    <h3>Cash</h3>
     <form data-submit="setCash">
-      ${num('bank', 'BuckMe bank / family savings (protected)', s.cash.bank)}
-      <div class="grid2">${num('pocket', 'Pocket wallet', s.cash.pocket)}${num('stash', 'Floorboard stash', s.cash.stash)}</div>
-      <div class="sheet-actions">${close}<button class="primary" type="submit">Update</button></div>
+      ${num('bank', `${I.shield} Bank / savings (protected)`, s.cash.bank)}
+      <div class="grid2">${num('pocket', `${I.cash} Wallet`, s.cash.pocket)}${num('stash', 'Stash', s.cash.stash)}</div>
+      <div class="sheet-actions">${close}<button class="btn" type="submit">Update</button></div>
     </form>`,
 
-  ritual: (s, D) => `
-    <h3>End of session</h3>
+  ritual: (s) => `${grab}
+    <h3>Wrap up session</h3>
     <form data-submit="ritual">
-      <label class="field"><span>Story missions finished this session</span>
+      <label class="field"><span>Story missions finished tonight</span>
         <select name="advance">${[0, 1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n === 0 ? 'None' : '+' + n}</option>`).join('')}</select></label>
-      <label class="field"><span>Final manual save slot</span>
+      <label class="field"><span>Last manual save slot</span>
         <select name="slot"><option value="">Didn't save</option>
-        ${s.saves.map((x) => `<option value="${x.slot}">SLOT ${pad(x.slot)} // ${x.bucket.toUpperCase()}${x.stamp ? ' (overwrite)' : ''}</option>`).join('')}</select></label>
+        ${s.saves.map((x) => `<option value="${x.slot}">Slot ${pad(x.slot)} · ${BUCKETS[x.bucket]}${x.stamp ? ' (overwrite)' : ''}</option>`).join('')}</select></label>
       <label class="field"><span>Save tag</span><input type="text" name="tag" maxlength="40" placeholder="e.g. Post-session, banked"></label>
-      <div class="grid2">${num('bank', 'Bank now', s.cash.bank)}${num('pocket', 'Pocket now', s.cash.pocket + s.cash.stash)}</div>
-      <small>Car or gun changes go in Locker.</small>
-      <div class="sheet-actions">${close}<button class="primary" type="submit">Wrap up</button></div>
+      <div class="grid2">${num('bank', 'Bank now', s.cash.bank)}${num('pocket', 'Cash on hand now', s.cash.pocket + s.cash.stash)}</div>
+      <small class="foot">Did your cars or guns change? Update them in Locker.</small>
+      <div class="sheet-actions">${close}<button class="btn" type="submit">Log it</button></div>
     </form>`,
 
   slot: (s, D, n) => {
     const x = s.saves[n - 1];
     const st = x.stamp;
-    return `
-    <h3 class="mono">SLOT ${pad(n)} // ${x.bucket.toUpperCase()}</h3>
-    ${st ? `<p class="muted" style="margin-top:0">${gateLabel(D, Math.min(st.progress, s.progress))} · ${money(st.bank)} safe · ${money(st.exposed)} exposed · ${ago(st.at)}<br>${esc(st.tag || '')}</p>` : ''}
+    return `${grab}
+    <h3>Slot ${pad(n)}</h3>
+    ${st ? `<div class="receipt" style="margin-top:0">
+      <div class="kv"><span>Progress</span><b class="num">${gateLabel(D, Math.min(st.progress, s.progress))}</b></div>
+      <div class="kv"><span>Protected / exposed</span><b class="num">${money(st.bank)} / ${money(st.exposed)}</b></div>
+      <div class="kv"><span>${esc(st.tag || 'Untitled')}</span><b>${ago(st.at)}</b></div></div>` : ''}
     <form data-submit="stamp">
       <input type="hidden" name="slot" value="${n}">
       <label class="field"><span>Bucket</span><select name="bucket">${Object.entries(BUCKETS).map(([k, v]) => `<option value="${k}" ${k === x.bucket ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="field"><span>Tactical tag</span><input type="text" name="tag" maxlength="40" value="" placeholder="e.g. Pre-heist, full armor"></label>
-      <p class="muted" style="margin:0 0 4px">Stamps ${storyDone(D, s.progress) ? 'story complete' : gateLabel(D, s.progress)} and the current cash split.</p>
-      <div class="sheet-actions">${st ? `<button type="button" class="ghost danger" data-act="clearSlot" data-arg="${n}">Clear</button>` : close}
-        <button class="primary" type="submit">${st ? 'Overwrite' : 'Stamp save'}</button></div>
+      <label class="field"><span>Tag</span><input type="text" name="tag" maxlength="40" placeholder="e.g. Pre-heist, full armor"></label>
+      <small class="foot">Records ${storyDone(D, s.progress) ? 'story complete' : gateLabel(D, s.progress)} and your current cash.</small>
+      <div class="sheet-actions">${st ? `<button type="button" class="btn alt danger" data-act="clearSlot" data-arg="${n}">Clear</button>` : close}
+        <button class="btn" type="submit">${st ? 'Overwrite' : 'Stamp save'}</button></div>
     </form>`;
   },
 
-  menu: (s, D, _, env) => `
+  menu: (s, D, _, env) => `${grab}
     <h3>Field Ops</h3>
-    <section class="card" style="margin-top:0">
-      <h2>Backup</h2>
-      <p class="muted" style="margin:0 0 10px">A save card is a PNG with your whole board encoded in its pattern. Save it to Photos, then restore by choosing it.</p>
-      <button class="primary" data-act="exportCard">Export save card</button>
-      <div class="sheet-actions">
-        <label class="ghost" style="text-align:center;border-radius:10px;padding:8px;border:1px solid var(--line);background:var(--card-2);cursor:pointer">
-          Restore…<input type="file" accept="image/*,.json,application/json" data-import hidden></label>
-        <button class="ghost" data-act="exportJSON">Export JSON</button>
-      </div>
-    </section>
-    ${env.canInstall ? '<button class="primary" data-act="install">Install app</button>' : ''}
-    <section class="card">
-      <h2>About</h2>
-      <p class="muted" style="margin:0">Data ${esc(D.meta.version)}${D.meta.status === 'placeholder' ? ' <span class="tag warn">Placeholder</span>' : ''}<br>
-      Storage: ${env.persisted ? 'persistent' : 'best-effort (install to home screen to keep it)'}<br>
-      Everything stays on this device.</p>
-    </section>
-    <div class="sheet-actions"><button class="ghost danger" data-act="reset">Reset board</button><button class="ghost" data-act="closeSheet">Close</button></div>`,
+    <ul class="group">
+      <li class="tap" tabindex="0" role="button" data-act="obStart"><span class="tile t-sun">${I.pin}</span><div class="grow"><b>Find my place again</b><small>Re-run setup without spoilers</small></div>${I.chevron}</li>
+      <li class="tap" tabindex="0" role="button" data-act="exportCard"><span class="tile t-aqua">${I.save}</span><div class="grow"><b>Export save card</b><small>A picture to keep in Photos. Your whole board is inside it.</small></div>${I.chevron}</li>
+      <li><label class="tap row-label"><span class="tile t-dim">${I.upload}</span><div class="grow"><b>Restore…</b><small>Choose a save card or JSON file</small></div>
+        <input type="file" accept="image/*,.json,application/json" data-import hidden></label></li>
+      <li class="tap" tabindex="0" role="button" data-act="exportJSON"><span class="tile t-dim">${I.locker}</span><div class="grow"><b>Export JSON</b><small>Plain-text backup</small></div>${I.chevron}</li>
+      ${env.canInstall ? `<li class="tap" tabindex="0" role="button" data-act="install"><span class="tile t-sun">${I.plus}</span><div class="grow"><b>Install app</b></div>${I.chevron}</li>` : ''}
+    </ul>
+    <p class="foot">Data ${esc(D.meta.version)}${D.meta.status === 'placeholder' ? ' · <span class="t-warn">placeholder dataset</span>' : ''}<br>
+      Storage: ${env.persisted ? 'persistent' : 'best-effort. Add to your Home Screen so it sticks.'} · Stays on this device.</p>
+    <div class="sheet-actions"><button class="btn alt danger" data-act="reset">Reset board</button><button class="btn alt" data-act="closeSheet">Close</button></div>`,
 };
