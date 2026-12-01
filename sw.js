@@ -1,8 +1,8 @@
 // Network-first with cache fallback: always fresh while developing or online,
 // fully usable offline. Bump CACHE on release to drop old entries.
-const CACHE = 'checksix-v0.5.0';
+const CACHE = 'checksix-v0.7.1';
 const SHELL = [
-  './', './index.html', './manifest.webmanifest', './css/app.css',
+  './', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/store.js', './js/logic.js', './js/ui.js', './js/savecard.js', './js/icons.js',
   './js/views/header.js', './js/views/ops.js', './js/views/locker.js',
   './js/views/vault.js', './js/views/sheets.js', './js/views/onboarding.js', './js/views/earn.js',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (e) => {
       .catch(async () => {
         const hit = await caches.match(req, { ignoreSearch: true });
         if (hit) return hit;
-        if (req.mode === 'navigate') return caches.match('./index.html');
+        if (req.mode === 'navigate') return caches.match('./'); // the host redirects /index.html to /
         return Response.error();
       }),
   );

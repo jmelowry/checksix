@@ -4,6 +4,11 @@
   "type": "module",
   "scripts": {
     "serve": "python3 -m http.server 8080 --bind 127.0.0.1",
-    "test": "node --test tests/*.test.mjs"
+    "data": "node --no-warnings scripts/build-data.mjs",
+    "test": "node --no-warnings --test tests/*.test.mjs",
+    "data:push": "npm run data && wrangler r2 object put checksix-data/game-data.json --file data/game-data.json --content-type application/json --remote && wrangler r2 object put checksix-data/source/data.sql --file data/data.sql --content-type text/plain --remote && wrangler r2 object put checksix-data/source/checksix.db --file data/checksix.db --content-type application/vnd.sqlite3 --remote",
+    "data:pull": "wrangler r2 object get checksix-data/source/data.sql --file data/data.sql --remote && npm run data",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   }
 }

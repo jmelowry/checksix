@@ -57,7 +57,9 @@ export const sheets = {
       <li class="tap" tabindex="0" role="button" data-act="exportJSON"><span class="tile t-dim">${I.locker}</span><div class="grow"><b>Export JSON</b><small>Plain-text backup</small></div>${I.chevron}</li>
       ${env.canInstall ? `<li class="tap" tabindex="0" role="button" data-act="install"><span class="tile t-sun">${I.plus}</span><div class="grow"><b>Install app</b></div>${I.chevron}</li>` : ''}
     </ul>
-    <p class="foot">Data ${esc(D.meta.version)}${D.meta.status === 'placeholder' ? ' · <span class="t-warn">placeholder dataset</span>' : ''}<br>
+    <p class="foot">Data ${esc(D.meta.version)}${D.meta.status === 'placeholder' ? ' · <span class="t-warn">placeholder dataset</span>' : ''}
+      · from community guides (${(D.sources || []).length} sources), may contain mistakes.
+      <a href="https://github.com/jmelowry/checksix/blob/main/docs/DATA.md" target="_blank" rel="noopener" style="color:var(--gold)">Sources &amp; corrections</a><br>
       Storage: ${env.persisted ? 'persistent' : 'best-effort. Add to your Home Screen so it sticks.'} · Stays on this device.<br>
       Unofficial fan-made tool. Not affiliated with or endorsed by Rockstar Games or Take-Two.</p>
     <div class="sheet-actions"><button class="btn alt danger" data-act="reset">Reset board</button><button class="btn alt" data-act="closeSheet">Close</button></div>`,

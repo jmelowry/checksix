@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://jmelowry.github.io/checksix/"><b>Open the app →</b></a>
+  <a href="https://checksix.jmelowry.workers.dev/"><b>Open the app →</b></a>
   &nbsp;·&nbsp; Works offline &nbsp;·&nbsp; Installs to your home screen &nbsp;·&nbsp; No account, no tracking
 </p>
 
@@ -40,13 +40,15 @@ It's opinionated and fairly niche. It isn't a guide or a walkthrough, and it won
 - **Locker.** Your inventory and where everything actually is, which garage bay each car is in (with a warning when two share one), and a what-if cart for purchases.
 - **Save cards.** Back up your whole board as a picture in your Photos app, and restore by choosing it again. No files to manage.
 
-## ⚠️ Early days: the game data is placeholder
+## Where the game data comes from
 
-The app's mechanics work, but `data/game-data.json` currently holds **made-up sample data**: mission counts, cutoffs, prices and payouts are invented to exercise the features. I'm filling in real data as I play. Corrections are very welcome as PRs, and [docs/DATA.md](docs/DATA.md) explains the format. Please keep contributions spoiler-safe.
+The story order, unlock points, points of no return, ways to earn and garage prices are compiled from community guides and wikis, and every row cites its source. The schema is in [`data/schema.sql`](data/schema.sql); the data itself is kept out of this repo and served to the app from private storage.
+
+It's early, so expect gaps and mistakes. Where no source gives a payout or run time, the app shows "Varies" rather than guessing. Corrections from people playing are the most useful contribution: open an issue with what you saw in-game. [docs/DATA.md](docs/DATA.md) explains how the data is stored.
 
 ## Use it on your phone
 
-Open **[jmelowry.github.io/checksix](https://jmelowry.github.io/checksix/)**, then:
+Open **[checksix.jmelowry.workers.dev](https://checksix.jmelowry.workers.dev/)**, then:
 - **iPhone:** Safari → Share → *Add to Home Screen*
 - **Android:** Chrome → ⋮ → *Install app*
 
@@ -54,11 +56,12 @@ Everything stays on your device. There's no backend and no analytics.
 
 ## Run it locally
 
-No build step and no dependencies: plain HTML, CSS and ES modules.
+No build step and no dependencies: plain HTML, CSS and ES modules, hosted as a Cloudflare Worker. The game data isn't in this repo, so a fresh clone runs the tests (Node 22.13+) but not the app with real data.
 
 ```bash
-npm run serve   # http://localhost:8080
-npm test        # logic tests (Node 22+)
+npm test        # logic tests; the real-data check is skipped without data.sql
+npm run dev     # wrangler dev, http://localhost:8787 (needs the data in local R2)
+npm run deploy  # wrangler deploy
 ```
 
 Design notes and trade-offs are in [DECISIONS.md](DECISIONS.md).

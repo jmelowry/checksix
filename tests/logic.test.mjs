@@ -1,11 +1,11 @@
 // npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import * as L from '../js/logic.js';
 import { defaults } from '../js/store.js';
 
-const D = JSON.parse(readFileSync(new URL('../data/game-data.json', import.meta.url)));
+const D = JSON.parse(readFileSync(new URL('./fixtures/game-data.json', import.meta.url)));
 const state = (over = {}) => ({ ...defaults(), ...over });
 
 test('spoiler firewall hides anything past progress', () => {
@@ -74,3 +74,28 @@ test('onboarding locate maps chapter + finished count to progress', () => {
   assert.equal(L.chapterHasTitles(D, 1), false);
 });
 
+
+// The game data is not in the public repo (see docs/DATA.md); this check runs only where it exists.
+const hasData = existsSync(new URL('../data/data.sql', import.meta.url));
+test('real data: built JSON matches the SQL source and stays spoiler-gateable', { skip: !hasData && 'data/data.sql not present (run npm run data:pull)' }, async () => {
+  const { buildDatabase, exportAppData, formatJSON } = await import('../scripts/build-data.mjs');
+  const fresh = exportAppData(buildDatabase());
+  assert.equal(readFileSync(new URL('../data/game-data.json', import.meta.url), 'utf8'), formatJSON(fresh), 'run npm run data');
+  const max = fresh.missions.length;
+  for (const row of [...fresh.catalog, ...fresh.playbooks, ...fresh.rules]) {
+    assert.ok(Number.isInteger(row.unlock) && row.unlock >= 0 && row.unlock <= max, `bad unlock on ${row.id}`);
+    if (row.expires != null) assert.ok(row.missable && row.expires > row.unlock && row.expires <= max, `bad expires on ${row.id}`);
+  }
+  // a missable is listed inside its window and gone after it
+  for (const pb of fresh.playbooks.filter((p) => p.expires != null)) {
+    assert.ok(L.unlocked(fresh.playbooks, pb.unlock).includes(pb), `${pb.id} missing at unlock`);
+    assert.ok(!L.unlocked(fresh.playbooks, pb.expires).includes(pb), `${pb.id} still listed after expiry`);
+  }
+  const ids = new Set(fresh.catalog.map((c) => c.id));
+  for (const pb of fresh.playbooks) for (const r of [...pb.requires, ...pb.recommends]) {
+    if (!r.includes(':')) assert.ok(ids.has(r), `${pb.id} references unknown item ${r}`);
+  }
+  // unknown payouts must not produce fake rates
+  const R = L.earnMethods({ ...defaults(), progress: max }, fresh);
+  for (const m of R) if (!m.payout || !m.minutes) assert.equal(m.perHour, null);
+});

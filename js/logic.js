@@ -18,6 +18,14 @@ export const BUCKETS = { anchor: 'Chapter anchors', checkpoint: 'Pre-mission che
 
 // ---------- formatting ----------
 export const money = (n) => '$' + Math.round(n || 0).toLocaleString('en-US');
+// Payout text that never invents numbers: "$1,000–5,000", "up to $205,000", or "Varies".
+export function payoutText(m) {
+  const [lo, hi] = m.payout || [null, null];
+  if (lo != null && hi != null) return lo === hi ? money(lo) : `${money(lo)}–${money(hi).slice(1)}`;
+  if (hi != null) return `up to ${money(hi)}`;
+  if (lo != null) return `${money(lo)}+`;
+  return 'Varies';
+}
 export const pad = (n) => String(n).padStart(2, '0');
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function ago(ts, now = Date.now()) {
@@ -31,7 +39,8 @@ export function ago(ts, now = Date.now()) {
 
 // ---------- spoiler firewall ----------
 // Every catalog/playbook/rule query goes through here. unlock = missions completed.
-export const unlocked = (items, progress) => (items || []).filter((i) => (i.unlock ?? 0) <= progress);
+// Visible from `unlock` missions done until (not including) `expires`, when a row has one.
+export const unlocked = (items, progress) => (items || []).filter((i) => (i.unlock ?? 0) <= progress && (i.expires == null || progress < i.expires));
 export const catalogItem = (D, id, progress) => unlocked(D.catalog, progress).find((c) => c.id === id) || null;
 
 export const nextMission = (D, p) => D.missions[p] || null;
@@ -49,6 +58,7 @@ export function missionInChapter(D, p) {
 // Onboarding locator helpers. Callers must never render a chapter's length or
 // a mission title the player hasn't confirmed reaching.
 export const maxChapter = (D) => Math.max(...D.missions.map((m) => m.chapter));
+export const minChapter = (D) => Math.min(...D.missions.map((m) => m.chapter));
 export const chapterStart = (D, ch) => D.missions.findIndex((m) => m.chapter === ch);
 export const chapterLen = (D, ch) => D.missions.filter((m) => m.chapter === ch).length;
 export const chapterHasTitles = (D, ch) => D.missions.filter((m) => m.chapter === ch).every((m) => m.title);
@@ -58,13 +68,15 @@ export const chapterName = (D, id) => D.chapters.find((c) => c.id === id)?.name 
 export const gateLabel =(D, p) => `CH ${chapterFor(D, p).id} · M ${pad(missionInChapter(D, p))}`;
 // Radar looks exactly one mission ahead and never further.
 export const cutoffImminent = (D, p) => !!nextMission(D, p)?.ponr;
+export const cutoffNote = (D, p) => (cutoffImminent(D, p) && nextMission(D, p).ponr_note) || '';
 
 // ---------- board gauges ----------
 export function exposure(s, D) {
   const limit = D.meta.pocket_limit ?? 5000;
   const prot = s.cash.bank;
   const exp = s.cash.pocket + s.cash.stash;
-  const level = exp > limit * 4 ? 'crit' : exp > limit ? 'warn' : 'ok';
+  const cap = D.meta.pocket_cap ?? limit * 4;
+  const level = exp >= cap ? 'crit' : exp > limit ? 'warn' : 'ok';
   return { prot, exp, total: prot + exp, level, limit };
 }
 
@@ -99,19 +111,25 @@ export function earnMethods(s, D) {
   return unlocked(D.playbooks, s.progress).map((pb) => {
     const missing = (pb.requires || []).filter((r) => !has(s, r));
     const gaps = (pb.recommends || []).filter((id) => catalogItem(D, id, s.progress) && !owns(s, id));
-    const mid = Math.round((pb.payout[0] + pb.payout[1]) / 2);
+    // Payout/minutes may be unknown (null) for community data: no fake numbers.
+    const [lo, hi] = pb.payout || [null, null];
+    const mid = lo != null && hi != null ? Math.round((lo + hi) / 2) : hi ?? lo ?? 0;
+    const rate = mid && pb.minutes ? mid / pb.minutes : 0;
     return {
       ...pb, category: pb.category || 'Other', missable: !!pb.missable, missing, gaps, ready: !missing.length, mid,
-      rate: mid / pb.minutes, perHour: Math.round((mid / pb.minutes) * 60),
+      rate, perHour: rate ? Math.round(rate * 60) : null,
       tried: s.tried?.[pb.id] || 0, fitsMood: pb.moods.includes(s.mood),
     };
   });
 }
 
+// Known $/hr first, then by best known payout, unknowns last.
+const byPay = (a, b) => (b.perHour ?? -1) - (a.perHour ?? -1) || (b.mid || 0) - (a.mid || 0);
+
 export const EARN_SORTS = {
-  type: (a, b) => a.category.localeCompare(b.category) || b.perHour - a.perHour,
-  pay: (a, b) => b.ready - a.ready || b.perHour - a.perHour,
-  heat: (a, b) => a.heat - b.heat || b.perHour - a.perHour,
+  type: (a, b) => a.category.localeCompare(b.category) || byPay(a, b),
+  pay: (a, b) => b.ready - a.ready || byPay(a, b),
+  heat: (a, b) => a.heat - b.heat || byPay(a, b),
 };
 
 // Ids unlocked but not yet seen on the Earn tab (drives the "New" badge + dock dot).
@@ -120,7 +138,7 @@ export const unseenEarn = (s, D) => unlocked(D.playbooks, s.progress).map((p) =>
 export function rankPlaybooks(s, D) {
   return earnMethods(s, D)
     .filter((pb) => pb.fitsMood)
-    .sort((a, b) => b.ready - a.ready || b.missable - a.missable || b.rate - a.rate);
+    .sort((a, b) => b.ready - a.ready || b.missable - a.missable || b.rate - a.rate || b.mid - a.mid);
 }
 
 export function kit(s) {
@@ -173,7 +191,7 @@ export function fundingRoutes(s, D, shortfall) {
   if (shortfall <= 0) return [];
   return rankPlaybooks(s, D)
     .filter((p) => p.ready && p.mid > 0)
-    .sort((a, b) => b.missable - a.missable || b.rate - a.rate)
+    .sort((a, b) => b.missable - a.missable || b.rate - a.rate || b.mid - a.mid)
     .slice(0, 3)
     .map((p) => ({ ...p, runs: Math.ceil(shortfall / p.mid) }));
 }

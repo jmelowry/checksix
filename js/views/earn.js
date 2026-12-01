@@ -1,10 +1,11 @@
 // Every way to make money unlocked at your progress. The point is discovery:
 // surface methods you've never tried and ones that just unlocked.
 import { I } from '../icons.js';
-import { esc, money, earnMethods, EARN_SORTS, reqLabel, catalogItem } from '../logic.js';
+import { esc, money, payoutText, earnMethods, EARN_SORTS, reqLabel, catalogItem } from '../logic.js';
 
 const CAT_ICON = {
-  'Quick jobs': I.bolt, 'Big jobs': I.vault, 'Vehicle jobs': I.car,
+  'Quick jobs': I.bolt, 'Shop jobs': I.cash, 'Big jobs': I.vault, 'Vehicle jobs': I.car,
+  'Street business': I.pin, 'Side work': I.star,
   Favors: I.pin, Story: I.ops, Scouting: I.eye, 'Stashes & collectibles': I.star,
 };
 const heat = (n) => `<span class="heat" aria-label="heat ${n} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -19,7 +20,7 @@ function card(m, s, D, isNew, showCat = true) {
     <div class="earn-head">
       <span class="tile ${m.ready ? 't-sun' : 't-dim'}">${CAT_ICON[m.category] || I.cash}</span>
       <div class="grow">${showCat ? `<small class="over">${esc(m.category)}</small>` : ''}<h3>${esc(m.name)}</h3></div>
-      <div class="earn-rate"><b class="num">${money(m.perHour)}</b><small>per hour</small></div>
+      <div class="earn-rate">${m.perHour ? `<b class="num">${money(m.perHour)}</b><small>per hour</small>` : `<b class="num">${payoutText(m)}</b><small>${m.payout ? 'per run' : 'payout'}</small>`}</div>
     </div>
     <div class="badges">
       ${isNew ? '<span class="tag sun">New</span>' : ''}
@@ -29,13 +30,13 @@ function card(m, s, D, isNew, showCat = true) {
     </div>
     <p class="play-note">${esc(m.note || '')}</p>
     <div class="stats">
-      <span class="stat">${I.clock}<b class="num">${m.minutes}m</b></span>
+      ${m.minutes ? `<span class="stat">${I.clock}<b class="num">${m.minutes}m</b></span>` : ''}
       <span class="stat">${I.flame}${heat(m.heat)}</span>
-      <span class="stat">${I.cash}<b class="num">${money(m.payout[0])}–${money(m.payout[1]).slice(1)}</b></span>
+      <span class="stat">${I.cash}<b class="num">${payoutText(m)}</b></span>
     </div>
     ${m.missing.length ? `<p class="need">${I.lock} Needs ${m.missing.map((r) => esc(reqLabel(D, r, s.progress))).join(', ')}</p>` : ''}
     ${nudges ? `<div class="nudges">${nudges}</div>` : ''}
-    ${m.ready ? `<button class="btn alt sm-btn" data-act="completeRun" data-arg="${m.id}">Done it · <span class="num">+${money(m.mid)}</span></button>` : ''}
+    ${m.ready ? `<button class="btn alt sm-btn" data-act="completeRun" data-arg="${m.id}">Done it${m.mid ? ` · <span class="num">+${money(m.mid)}</span>` : ''}</button>` : ''}
   </article>`;
 }
 
@@ -44,7 +45,7 @@ export function earn(s, D, sort, newIds) {
   const ready = all.filter((m) => m.ready);
   const grind = all.filter((m) => m.repeatable !== false);
   const untried = grind.filter((m) => !m.tried);
-  const best = ready.filter((m) => m.repeatable !== false).sort(EARN_SORTS.pay)[0];
+  const best = ready.filter((m) => m.repeatable !== false && m.perHour).sort(EARN_SORTS.pay)[0];
   let body = '';
   if (sort === 'type') {
     const cats = [...new Set(all.map((m) => m.category))];
@@ -64,5 +65,5 @@ export function earn(s, D, sort, newIds) {
   <div class="seg" style="margin-top:16px">${[['type', 'By type'], ['pay', 'Best pay'], ['heat', 'Lowest heat']].map(([k, v]) =>
     `<button class="${sort === k ? 'on' : ''}" data-act="earnSort" data-arg="${k}">${v}</button>`).join('')}</div>
   ${body || '<p class="empty">Nothing unlocked yet.</p>'}
-  <p class="foot">${I.lock} More ways to earn open up as the story moves on. Rates are estimates.</p>`;
+  <p class="foot">${I.lock} More ways to earn open up as the story moves on. Figures come from community guides and are estimates; "Varies" means no reliable number yet.</p>`;
 }

@@ -1,38 +1,48 @@
-# Game data format
+# Game data
 
-All game knowledge lives in [`data/game-data.json`](../data/game-data.json). The app makes no other network requests.
+> ⚠️ **Spoilers.** The data files cover the whole game: mission titles, chapter names and unlock points. The app only shows what's at or before your progress, but the files themselves hide nothing.
 
-**Spoiler rule:** every entry has an `unlock` value, the number of story missions completed before the entry may appear. The app filters on this before rendering, so entries past your progress never reach the UI.
+## How it's stored
 
-## `missions[]`
+Only the schema is in this repo. The data files are gitignored and live in a private Cloudflare R2 bucket (`checksix-data`). The bucket has no public access: the Worker (`src/worker.js`) serves `game-data.json` to the app and nothing else.
 
-The story missions in order. Progress is "missions completed", so `missions[progress]` is the mission you're on.
+| File | Where | What it is |
+|---|---|---|
+| [`data/schema.sql`](../data/schema.sql) | repo | Table definitions and conventions |
+| `data/data.sql` | R2 `source/data.sql` | **The source of truth.** Plain-text `INSERT`s |
+| `data/checksix.db` | R2 `source/checksix.db` | Built SQLite database, for querying with any SQLite tool |
+| `data/game-data.json` | R2 `game-data.json` | Built file the app loads. Never edit it by hand |
 
-| Field | Meaning |
-|---|---|
-| `chapter` | Chapter id (matches `chapters[].id`) |
-| `ponr` | `true` if this mission is a point of no return. The Vault radar warns while you're on it. |
-| `title` | Optional. If **every** mission in a chapter has a title, onboarding walks you forward one mission at a time, with each title blurred until you tap it. Otherwise it asks how many missions you've finished. |
+Workflow (Node 22.13+ for the built-in `node:sqlite`; R2 commands need `wrangler login`):
 
-## `catalog[]`
+```bash
+npm run data:pull   # fetch data.sql from R2 and build the other two locally
+npm run data        # rebuild checksix.db + game-data.json after editing data.sql
+npm test            # also fails if game-data.json is out of date (skipped when data.sql is absent)
+npm run data:push   # rebuild, then upload all three to R2; the live app picks it up on next load
+```
 
-Inventory items you can own: `id`, `kind`, `slot` (for items that fill a kit slot), `name`, `tier`, `price`, `unlock`. Copy an existing entry for the allowed `kind` and `slot` values.
+## Rules for every row
 
-## `playbooks[]`
+- **`unlock`** is the number of story missions completed before the row may appear. The app filters on this before rendering anything. For example, `27` means "after the 27th story mission".
+- **`source_ids`** must point at the `sources` table. Add a source row for anything new.
+- **`confidence`** is `high` (several sources agree), `medium` (one specific source) or `low` (vague or inferred).
+- **Don't invent numbers.** Leave `minutes`, `payout_low` or `payout_high` as `NULL` when no source states them. The app shows "Varies" rather than a made-up rate.
+- **Write notes in your own words.** Don't paste text from guides or wikis. Mission titles and figures are facts and are fine.
+- **Keep notes spoiler-free and actionable**, especially `ponr_note`, which appears on the radar.
+- **Neutral wording:** describe methods as jobs, gear and supplies.
 
-Ways to make money. They feed both the Ops and Earn tabs.
+## Tables
 
-| Field | Meaning |
-|---|---|
-| `category` | Grouping on Earn, such as Quick jobs, Vehicle jobs, Favors… |
-| `moods` | Session moods it fits: `stealth`, `balanced`, `heat`, `story`, `sandbox` |
-| `minutes`, `heat` (1–5), `payout` `[low, high]` | Estimates used for $/hour |
-| `requires` | Must own: `slot:<slot>`, `kind:<kind>`, or a catalog id |
-| `recommends` | Catalog ids that would help (shown as wishlist tips) |
-| `missable` | Can be lost at a chapter cutoff |
-| `repeatable` | `false` for one-offs, such as story missions |
-| `note` | One spoiler-safe line |
+- **`missions`**: play order in `seq` (103 missions, following IGN's chapter lists). Chapter 3 can mostly be played in any order, so `seq` there follows the Story Recap menu. Rows with `seq = NULL` and `status = 'disputed'` stay out of the app until someone confirms them in-game (none at the moment). `ponr = 1` makes the radar warn while that mission is next.
+- **`methods`**: ways to make money. They feed the Earn and Ops tabs. `moods` is a JSON array of `stealth`, `balanced`, `heat`, `story` and `sandbox`. `requires` and `recommends` hold catalog ids (or `kind:<k>` / `slot:<s>`).
+- **`catalog`**: things you can own: tools, garages (`kind = 'property'`, with `capacity`), and so on. `price = 0` means it's a free or story reward.
+- **`rules`**: thresholds for the what-if cart, such as the bank-balance requirement for a discount.
+- **`meta`**: version, `pocket_limit` (when to nudge banking) and `pocket_cap`.
 
-## `rules[]`
+## Known gaps
 
-Thresholds for the what-if cart. For now that's just `{ "type": "min_bank", "amount": 100000, "label": "…" }`.
+- No source states run times, so there are no $/hour figures yet.
+- The mission list now follows IGN (103). The two earlier lists (91 and 93) left out several short Chapter 2 missions. If your count looks off after updating, use *Find my place again* in the menu.
+- Garage prices come from GTABase alone, and sources disagree on which BuckMe tier gives the garage discount, so the cart has no bank rules yet.
+- Several unlock points are inferred (`confidence = 'low'`). Corrections from people playing are the most useful contribution.

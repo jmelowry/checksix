@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import { earn } from './views/earn.js';
-import { pay, simulate, catalogItem, earnMethods, unseenEarn, money, pad, storyDone, gateLabel, maxChapter, chapterLen, locate } from './logic.js';
+import { pay, simulate, catalogItem, earnMethods, unseenEarn, money, pad, storyDone, gateLabel, maxChapter, minChapter, chapterLen, locate } from './logic.js';
 import { openSheet, closeSheet, toast } from './ui.js';
 import { header, tabbar } from './views/header.js';
 import { onboarding, newOnboarding, OB_STEPS } from './views/onboarding.js';
@@ -95,12 +95,13 @@ const actions = {
   completeRun: (id) => {
     const pb = earnMethods(store.get(), D).find((p) => p.id === id);
     if (!pb) return;
-    withUndo(`+${money(pb.mid)} to pocket · supplies need a refill`, (s) => {
+    withUndo(pb.mid ? `+${money(pb.mid)} to pocket · supplies need a refill` : 'Run logged · update your cash', (s) => {
       s.cash.pocket += pb.mid;
       s.tried = { ...s.tried, [id]: (s.tried[id] || 0) + 1 };
       s.supplies = 'refill';
       s.hygiene.runs += 1;
-    }, `Ran ${pb.name} (+${money(pb.mid)} est.)`);
+    }, `Ran ${pb.name}${pb.mid ? ` (+${money(pb.mid)} est.)` : ''}`);
+    if (!pb.mid) openSheet(sheets.cash(store.get(), D));
   },
   wish: (id) => store.update((s) => {
     s.wishlist = s.wishlist.includes(id) ? s.wishlist.filter((x) => x !== id) : [...s.wishlist, id];
@@ -140,9 +141,8 @@ const actions = {
   obNext: (step) => obGo((ob) => { ob.step = step; ob.reveal = false; }),
   obBack: () => obGo((ob) => { ob.step = OB_STEPS[Math.max(0, OB_STEPS.indexOf(ob.step) - 1)]; ob.reveal = false; }),
   // Clamp silently at the last chapter: the stepper never displays how many exist.
-  obChapter: (d) => obGo((ob) => { ob.chapter = Math.max(0, Math.min(maxChapter(D), ob.chapter + +d)); ob.k = 0; }),
-  obCount: (d) => obGo((ob) => { ob.k = Math.max(0, Math.min(chapterLen(D, ob.chapter), ob.k + +d)); }),
-  obWalk: (dir) => obGo((ob) => { ob.k = Math.max(0, Math.min(chapterLen(D, ob.chapter), ob.k + (dir === 'back' ? -1 : 1))); ob.reveal = false; }),
+  obChapter: (d) => obGo((ob) => { ob.chapter = Math.max(minChapter(D), Math.min(maxChapter(D), ob.chapter + +d)); ob.k = 0; ob.reveal = false; }),
+  obCount: (d) => obGo((ob) => { ob.k = Math.max(0, Math.min(chapterLen(D, ob.chapter), ob.k + +d)); ob.reveal = false; }),
   obReveal: () => obGo((ob) => { ob.reveal = true; }),
   obGear: (id) => obGo((ob) => { ob.gear = ob.gear.includes(id) ? ob.gear.filter((x) => x !== id) : [...ob.gear, id]; }),
   obFinish: () => {

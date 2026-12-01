@@ -1,9 +1,8 @@
 // First-run (and re-runnable) setup that locates the player without spoilers.
-// Rules: never render a chapter's length, the number of chapters, or any mission
-// title the player hasn't said they've reached. Titles (when the dataset has them)
-// are blurred until the player taps to reveal the one they're asked about.
+// Rules: never render a chapter's length, the number of chapters, a chapter's name, or any
+// mission title beyond the single one the player says they're on (blurred until tapped).
 import { I, KIND_ICON } from '../icons.js';
-import { esc, pad, money, unlocked, owns, chapterName, chapterLen, chapterStart, chapterHasTitles, locate, gateLabel, storyDone } from '../logic.js';
+import { esc, pad, money, unlocked, owns, minChapter, chapterLen, chapterStart, chapterHasTitles, locate, gateLabel, storyDone } from '../logic.js';
 
 export const OB_STEPS = ['welcome', 'chapter', 'mission', 'cash', 'gear', 'save', 'done'];
 
@@ -12,7 +11,7 @@ export function newOnboarding(s, D) {
   const m = D.missions[Math.min(s.progress, D.missions.length - 1)];
   return {
     step: 'welcome',
-    chapter: s.onboarded ? m.chapter : 0,
+    chapter: s.onboarded ? m.chapter : minChapter(D),
     k: s.onboarded && !done ? s.progress - chapterStart(D, m.chapter) : 0,
     reveal: false,
     bank: s.cash.bank,
@@ -57,58 +56,46 @@ function welcome(ob) {
   ${ob.rerun ? '' : `<label class="btn-text ob-restore">${I.upload} Restore from a save card<input type="file" accept="image/*,.json,application/json" data-import hidden></label>`}`;
 }
 
+// Onboarding never shows chapter titles: the stepper passes through chapters you haven't reached.
+const chLabel = (id) => (id === 0 ? 'Prologue' : `Chapter ${id}`);
+
 function chapter(ob, D) {
   return `
   <div class="ob-q"><h2>Which chapter are you in?</h2>
-    <p>Check the chapter title card or your pause menu. Chapters only, no mission names yet.</p></div>
+    <p>Check the chapter title card or your pause menu. Numbers only, no names.</p></div>
   <div class="ob-stepper">
-    <button class="round lg" data-act="obChapter" data-arg="-1" ${ob.chapter === 0 ? 'disabled' : ''} aria-label="Previous chapter">${I.minus}</button>
-    <div class="ob-val"><b>${ob.chapter === 0 ? 'P' : ob.chapter}</b><small>${esc(chapterName(D, ob.chapter))}</small></div>
+    <button class="round lg" data-act="obChapter" data-arg="-1" ${ob.chapter <= minChapter(D) ? 'disabled' : ''} aria-label="Previous chapter">${I.minus}</button>
+    <div class="ob-val"><b>${ob.chapter === 0 ? 'P' : ob.chapter}</b><small>${chLabel(ob.chapter)}</small></div>
     <button class="round lg" data-act="obChapter" data-arg="1" aria-label="Next chapter">${I.plus}</button>
   </div>
-  ${nav('mission', `I'm in ${esc(chapterName(D, ob.chapter))}`)}`;
+  ${nav('mission', `I'm in ${chLabel(ob.chapter)}`)}`;
 }
 
+// Count first (never shows the chapter's length), then optionally confirm by revealing the
+// title of the one mission the player says they're on. Nothing else is ever named.
 function mission(ob, D) {
-  const name = esc(chapterName(D, ob.chapter));
-  if (chapterHasTitles(D, ob.chapter)) {
-    // Walk forward one mission at a time; only the asked-about title can be revealed.
-    const m = D.missions[chapterStart(D, ob.chapter) + ob.k];
-    if (!m) return walkDone(ob, D);
-    return `
-    <div class="ob-q"><h2>Have you finished this one?</h2>
-      <p>${name}, story mission ${ob.k + 1}. Reveal the title only if you've at least started it.</p></div>
-    <button class="ob-title ${ob.reveal ? 'shown' : ''}" data-act="obReveal">
-      <small>${name} · Mission ${pad(ob.k + 1)}</small>
-      <b>${ob.reveal ? esc(m.title) : 'Tap to reveal title'}</b>
-      ${!ob.reveal ? `<span class="ob-eye">${I.eye}</span>` : ''}
-    </button>
-    <div class="ob-nav">
-      <button class="btn" data-act="obWalk" data-arg="done">${I.check} Finished it</button>
-      <button class="btn alt" data-act="obNext" data-arg="cash">I'm on this one</button>
-      ${ob.k > 0 ? '<button class="btn-text" data-act="obWalk" data-arg="back">Oops, go back one</button>' : ''}
-    </div>
-    <p class="ob-safe">Not sure? Choose <b>I'm on this one</b>. Being placed too early is always spoiler-safe.</p>`;
-  }
+  const label = chLabel(ob.chapter);
   const len = chapterLen(D, ob.chapter);
   const atEnd = ob.k >= len;
+  const current = !atEnd && chapterHasTitles(D, ob.chapter) ? D.missions[chapterStart(D, ob.chapter) + ob.k] : null;
   return `
-  <div class="ob-q"><h2>How many ${name} story missions have you finished?</h2>
-    <p>Count the completed story missions in this chapter from your pause-menu mission list. Side activities don't count.</p></div>
+  <div class="ob-q"><h2>How many ${label} story missions have you finished?</h2>
+    <p>Count completed story missions in this chapter. Side activities don't count.</p></div>
   <div class="ob-stepper">
     <button class="round lg" data-act="obCount" data-arg="-1" ${ob.k === 0 ? 'disabled' : ''} aria-label="Fewer">${I.minus}</button>
     <div class="ob-val"><b>${ob.k}</b><small>finished</small></div>
     <button class="round lg" data-act="obCount" data-arg="1" ${atEnd ? 'disabled' : ''} aria-label="More">${I.plus}</button>
   </div>
-  ${atEnd ? `<p class="ob-safe">That's the whole chapter, so we'll put you at the start of whatever comes next.</p>` : ''}
+  ${current ? `
+  <button class="ob-title ${ob.reveal ? 'shown' : ''}" data-act="obReveal" aria-label="Reveal the title of the mission you're on">
+    <small>Check: the mission you're on now</small>
+    <b>${ob.reveal ? esc(current.title) : 'Tap to reveal its title'}</b>
+    ${!ob.reveal ? `<span class="ob-eye">${I.eye}</span>` : ''}
+  </button>
+  <p class="ob-safe">Only reveal it if you've at least started your current mission. If the name doesn't match, adjust the count.</p>` : ''}
+  ${atEnd ? `<p class="ob-safe">That's the whole chapter, so we'll put you at the start of the next one.</p>` : ''}
   ${nav('cash', 'Lock it in')}
   <p class="ob-safe">Not sure? Pick the lower number. Being placed too early is always spoiler-safe, and you can tap <b>Mission done</b> later.</p>`;
-}
-
-function walkDone(ob, D) {
-  return `
-  <div class="ob-q"><h2>Chapter wrapped</h2><p>You've finished all of ${esc(chapterName(D, ob.chapter))}. We'll place you at the start of what comes next.</p></div>
-  ${nav('cash')}`;
 }
 
 function cash(ob) {

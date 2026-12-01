@@ -1,5 +1,5 @@
 import { I } from '../icons.js';
-import { esc, money, exposure, hygiene, chapterFor, gateLabel, storyDone, cutoffImminent } from '../logic.js';
+import { esc, money, exposure, hygiene, chapterFor, gateLabel, storyDone, cutoffImminent, cutoffNote } from '../logic.js';
 
 const RING = { ok: 1, warn: 0.55, crit: 0.2 };
 
@@ -49,7 +49,7 @@ export function header(s, D) {
   ${cutoffImminent(D, s.progress) ? `
   <button class="radar" data-act="tab" data-arg="vault">
     <span class="tile t-amber">${I.alert}</span>
-    <span><b>Point of no return</b><small>This mission locks things behind you. Sweep, bank, save.</small></span>
+    <span><b>Point of no return</b><small>${esc(cutoffNote(D, s.progress) || 'This mission locks things behind you. Sweep, bank, save.')}</small></span>
     ${I.chevron}
   </button>` : ''}`;
 }

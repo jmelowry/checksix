@@ -1,5 +1,5 @@
 import { I } from '../icons.js';
-import { BUCKETS, esc, money, pad, ago, gateLabel, cutoffImminent, exposure, hygiene, unlocked, suggestSlot } from '../logic.js';
+import { BUCKETS, esc, money, pad, ago, gateLabel, cutoffImminent, cutoffNote, exposure, hygiene, unlocked, suggestSlot } from '../logic.js';
 
 function slotCard(x, s, D, next) {
   const st = x.stamp;
@@ -25,7 +25,7 @@ export function vault(s, D) {
   <section class="radar-card ${imminent ? 'amber' : ''}">
     <div class="radar-head"><span class="tile ${imminent ? 't-amber' : 't-aqua'}">${imminent ? I.alert : I.check}</span>
       <div><b>${imminent ? 'Point of no return' : 'Radar clear'}</b>
-      <small>${imminent ? "The mission you're on locks things behind you. Before you start it:" : 'Nothing locks on your current mission. The radar only ever looks one mission ahead.'}</small></div></div>
+      <small>${imminent ? `${esc(cutoffNote(D, s.progress) || "The mission you're on locks things behind you.")} Before you start it:` : 'Nothing locks on your current mission. The radar only ever looks one mission ahead.'}</small></div></div>
     ${imminent ? `<ul class="group flat">
       ${row(!missables.length, I.bolt, 'Sweep missables', missables.map((m) => esc(m.name)).join(', ') || 'None tracked')}
       ${row(ex.exp <= ex.limit, I.cash, 'Bank exposed cash', `${money(ex.exp)} exposed`, '<button class="chip sm" data-act="depositAll">Deposited</button>')}
