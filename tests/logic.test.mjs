@@ -183,16 +183,22 @@ test('app version and service worker cache name match', async () => {
   assert.ok(sw.includes(`const CACHE = '${VERSION}'`), 'bump js/version.js and sw.js together');
 });
 
+const BANNED = new Set(['gun', 'guns', 'pistol', 'rifle', 'shotgun', 'shooter', 'sniper', 'bullet', 'ammo', 'kill', 'killer', 'dead', 'death', 'blood',
+  'drug', 'drugs', 'coke', 'cocaine', 'meth', 'weed', 'pill', 'pills', 'crack', 'dealer', 'gang', 'thug', 'murder', 'cartel', 'heist']);
+
 test('callsigns: two clean words, no repeats, nothing off-limits', async () => {
   const { ADJECTIVES, NOUNS, randomName, isLegacyHandle } = await import('../server/names.js');
   for (const list of [ADJECTIVES, NOUNS]) {
     assert.equal(new Set(list.map((w) => w.toLowerCase())).size, list.length, 'duplicate word');
     for (const w of list) {
       assert.match(w, /^[A-Za-z]+( [A-Za-z]+)?$/, `odd characters in ${w}`); // never '.', used as a separator
-      assert.doesNotMatch(w, /gun|pistol|rifle|shot|kill|dead|blood|drug|coke|cocaine|meth|weed|pill|crack|gang|thug|murder|cartel/i, `off-limits word ${w}`);
+      // Whole words only: "Hotshot" is fine, "Gun" isn't. Common sense over substring matching.
+      for (const part of w.toLowerCase().split(' ')) assert.ok(!BANNED.has(part), `off-limits word ${w}`);
     }
   }
-  assert.ok(ADJECTIVES.length * NOUNS.length >= 4000);
+  assert.ok(ADJECTIVES.length * NOUNS.length >= 40000, 'room for 20k+ accounts with rare collisions');
+  const adj = new Set(ADJECTIVES.map((w) => w.toLowerCase()));
+  assert.deepEqual(NOUNS.filter((w) => adj.has(w.toLowerCase())), [], 'word in both lists');
   for (let i = 0; i < 200; i++) {
     const n = randomName();
     assert.ok(n.split(' ').length >= 2 && n.length <= 30, n);
