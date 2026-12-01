@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://checksix.jmelowry.workers.dev/"><b>Open the app →</b></a>
+  <a href="https://check-six.pages.dev/"><b>Open the app →</b></a>
   &nbsp;·&nbsp; Works offline &nbsp;·&nbsp; Installs to your home screen &nbsp;·&nbsp; No account, no tracking
 </p>
 
@@ -48,7 +48,7 @@ It's early, so expect gaps and mistakes. Where no source gives a payout or run t
 
 ## Use it on your phone
 
-Open **[checksix.jmelowry.workers.dev](https://checksix.jmelowry.workers.dev/)**, then:
+Open **[check-six.pages.dev](https://check-six.pages.dev/)**, then:
 - **iPhone:** Safari → Share → *Add to Home Screen*
 - **Android:** Chrome → ⋮ → *Install app*
 
@@ -56,12 +56,12 @@ Everything stays on your device. There's no backend and no analytics.
 
 ## Run it locally
 
-No build step and no dependencies: plain HTML, CSS and ES modules, hosted as a Cloudflare Worker. The game data isn't in this repo, so a fresh clone runs the tests (Node 22.13+) but not the app with real data.
+No build step and no dependencies: plain HTML, CSS and ES modules, hosted on Cloudflare Pages. The game data isn't in this repo, so a fresh clone runs the tests (Node 22.13+) but not the app with real data.
 
 ```bash
 npm test        # logic tests; the real-data check is skipped without data.sql
-npm run dev     # wrangler dev, http://localhost:8787 (needs the data in local R2)
-npm run deploy  # wrangler deploy
+npm run dev     # wrangler pages dev, http://localhost:8788 (needs the data in local R2)
+npm run deploy  # copy the app files into dist/ and deploy to Pages
 ```
 
 Design notes and trade-offs are in [DECISIONS.md](DECISIONS.md).

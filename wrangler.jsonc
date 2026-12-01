@@ -1,12 +1,8 @@
+// Cloudflare Pages project. The account is set by CLOUDFLARE_ACCOUNT_ID in the npm scripts.
 {
-  "name": "checksix",
-  "account_id": "4fbe9cff374d93367d1415a0b29db945",
-  "main": "src/worker.js",
+  "name": "check-six",
+  "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-11-01",
-  "assets": {
-    "directory": ".",
-    "binding": "ASSETS"
-  },
   "r2_buckets": [
     { "binding": "DATA", "bucket_name": "checksix-data" }
   ]

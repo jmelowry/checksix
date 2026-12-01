@@ -4,7 +4,7 @@
 
 ## How it's stored
 
-Only the schema is in this repo. The data files are gitignored and live in a private Cloudflare R2 bucket (`checksix-data`). The bucket has no public access: the Worker (`src/worker.js`) serves `game-data.json` to the app and nothing else.
+Only the schema is in this repo. The data files are gitignored and live in a private Cloudflare R2 bucket (`checksix-data`). The bucket has no public access: a Pages Function (`functions/data/[[path]].js`) serves `game-data.json` to the app and nothing else.
 
 | File | Where | What it is |
 |---|---|---|
