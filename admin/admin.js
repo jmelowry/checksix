@@ -99,20 +99,17 @@ async function maintenance() {
       <p>${num(m.expired.sessions)} sessions, ${num(m.expired.challenges)} sign-in challenges, ${num(m.expired.throttle)} rate-limit keys.</p>
       <div class="actions"><button class="default" data-act="prune">Prune expired</button></div></div>
     <div class="panel"><h2>Analytics storage</h2><p>${num(m.rows.usage)} usage rows, ${num(m.rows.perf)} timing rows. Totals older than about 13 months are dropped automatically.</p></div>
-    <div class="panel"><h2>Admins</h2><p>Admins are the account ids in the <code>ADMIN_USER_IDS</code> secret on the Pages project.</p></div>`);
+    `);
 }
 
 // ---- sign-in / not-admin ----
 function signedOut() {
-  show('Sign in', `<div class="empty"><h1>Check Six admin</h1><p>Sign in with the passkey for your Check Six account.</p>
+  show('Sign in', `<div class="empty"><h1>Sign in</h1>
     <p><button class="default" data-act="signin">Sign in with a passkey</button></p></div>`);
 }
-function notAdmin(d) {
-  show('Not an admin', `<div class="panel"><h2>Signed in as ${esc(d.handle || 'an account')}</h2>
-    <p>This account isn't an admin. To make it one, add its id to the <code>ADMIN_USER_IDS</code> secret:</p>
-    <p><code>${esc(d.userId)}</code></p>
-    <p class="dim">wrangler pages secret put ADMIN_USER_IDS --project-name check-six, then redeploy.</p>
-    <div class="actions"><button data-act="signout">Sign out</button></div></div>`);
+function noAccess() {
+  show('No access', `<div class="empty"><h1>No access</h1><p>This account doesn't have access.</p>
+    <p><button data-act="signout">Sign out</button></p></div>`);
 }
 
 async function route() {
@@ -123,7 +120,7 @@ async function route() {
     await (VIEWS[name] || overview)();
   } catch (e) {
     if (e.status === 401) return signedOut();
-    if (e.status === 403 && e.data?.userId) return notAdmin(e.data);
+    if (e.status === 403) return noAccess();
     show('Error', `<p class="flash err">${esc(e.message)}</p>`);
   }
 }
