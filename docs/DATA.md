@@ -16,7 +16,7 @@ The story missions in order. Progress is "missions completed", so `missions[prog
 
 ## `catalog[]`
 
-Gear you can own: `id`, `kind` (`weapon` / `vehicle` / `tool` / `property`), `slot` for weapons (`sidearm` / `primary` / `heavy` / `melee`), `name`, `tier`, `price`, `unlock`.
+Inventory items you can own: `id`, `kind`, `slot` (for items that fill a kit slot), `name`, `tier`, `price`, `unlock`. Copy an existing entry for the allowed `kind` and `slot` values.
 
 ## `playbooks[]`
 
@@ -24,10 +24,10 @@ Ways to make money. They feed both the Ops and Earn tabs.
 
 | Field | Meaning |
 |---|---|
-| `category` | Grouping on Earn: Stick-ups, Robberies, Vehicle boosting… |
+| `category` | Grouping on Earn, such as Vehicle boosting, Favors, Stashes… |
 | `moods` | Session moods it fits: `stealth`, `balanced`, `heat`, `story`, `sandbox` |
 | `minutes`, `heat` (1–5), `payout` `[low, high]` | Estimates used for $/hour |
-| `requires` | Must own: `slot:<weapon slot>`, `kind:<vehicle\|tool>`, or a catalog id |
+| `requires` | Must own: `slot:<slot>`, `kind:<kind>`, or a catalog id |
 | `recommends` | Catalog ids that would help (shown as wishlist tips) |
 | `missable` | Can be lost at a chapter cutoff |
 | `repeatable` | `false` for one-offs, such as story missions |

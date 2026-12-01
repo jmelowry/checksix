@@ -35,9 +35,9 @@ It's opinionated and fairly niche. It isn't a guide or a walkthrough, and it won
 - **Spoiler wall.** Set how far you are in the story and the app hides everything past that point. Future missions, unlocks and anything a mission locks behind it never appear, not even as a count.
 - **Finds your place without spoilers.** Starting mid-game? Setup asks which chapter you're in and how far you've got, without naming anything you haven't reached.
 - **Earn.** Every way to make money you've unlocked so far, with $/hour, heat and the gear it needs. Methods you've never tried get flagged, and ones that just unlocked get a "New" badge.
-- **Ops.** Pick a mood for the session (stealth, balanced, high heat…) and get a few plays that fit it. There's also a pre-flight check (armor, cash banked, save made) and a loadout built only from gear you own.
+- **Ops.** Pick a mood for the session (stealth, balanced, high heat…) and get a few plays that fit it. There's also a pre-flight check (supplies stocked, cash banked, save made) and a kit built only from what you own.
 - **Vault.** A plan for the 15 manual save slots: chapter anchors, pre-mission checkpoints and sandbox forks. It warns you one mission before a point of no return.
-- **Locker.** Where your rare guns, cars and tools actually are, which garage bay each car is in (with a warning when two share one), and a what-if cart for purchases.
+- **Locker.** Your inventory and where everything actually is, which garage bay each car is in (with a warning when two share one), and a what-if cart for purchases.
 - **Save cards.** Back up your whole board as a picture in your Photos app, and restore by choosing it again. No files to manage.
 
 ## ⚠️ Early days: the game data is placeholder
