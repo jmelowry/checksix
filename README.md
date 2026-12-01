@@ -26,7 +26,7 @@
 
 ## Why this exists
 
-I built this for the way I play. I lose track of cash I haven't banked, I overwrite a save I needed, and I forget whole ways of making money exist (I never did stick-ups in GTA V, so I never think of them). I keep it open on my phone next to the TV.
+I built this for the way I play. I lose track of cash I haven't banked, I overwrite a save I needed, and I forget whole ways of making money exist. I keep it open on my phone next to the TV.
 
 It's opinionated and fairly niche. It isn't a guide or a walkthrough, and it won't tell you how to beat anything. If you play the same way, it might help you too.
 
