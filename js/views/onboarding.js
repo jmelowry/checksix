@@ -3,6 +3,7 @@
 // mission title beyond the single one the player says they're on (blurred until tapped).
 import { I, KIND_ICON } from '../icons.js';
 import * as account from '../account.js';
+import { saveLabel, signInLabel } from '../passkey.js';
 import { esc, pad, money, unlocked, owns, minChapter, chapterLen, chapterStart, chapterHasTitles, locate, gateLabel, storyDone } from '../logic.js';
 
 export const OB_STEPS = ['welcome', 'chapter', 'mission', 'cash', 'gear', 'save', 'done'];
@@ -54,7 +55,7 @@ function welcome(ob) {
       <div><b>About a minute.</b><small>Every step after this one can be skipped.</small></div></div>
   </div>
   ${nav('chapter', "Let's go")}
-  ${ob.rerun ? '' : `${account.supported() ? `<button class="btn-text ob-restore" data-act="signIn">${I.lock} Sign in with a passkey</button>` : ''}
+  ${ob.rerun ? '' : `${account.supported() ? `<button class="btn-text ob-restore" data-act="signIn">${I.lock} Already saved your board? ${signInLabel()}</button>` : ''}
   <label class="btn-text ob-restore">${I.upload} Restore from a save card<input type="file" accept="image/*,.json,application/json" data-import hidden></label>`}`;
 }
 
@@ -149,7 +150,17 @@ function done(ob, D, progress) {
     <div class="kv"><span>New gear tracked</span><b class="num">${ob.gear.length}</b></div>
     <div class="kv"><span>Latest save</span><b class="num">${ob.slot ? 'Slot ' + pad(ob.slot) : '—'}</b></div>
   </div>
-  <div class="ob-nav"><button class="btn" data-act="obFinish">Open my board</button></div>`;
+  ${account.supported() && !account.info().signedIn ? `
+  <div class="ob-card ob-offer">
+    <span class="tile t-sun">${I.shield}</span>
+    <div><b>Keep it safe?</b>
+      <small>Optional, and there's no email or password. Your board follows you to your other devices and survives cleared storage.
+      <button class="linkish" data-act="sheet" data-arg="passkeyInfo">How it works</button></small></div>
+  </div>
+  <div class="ob-nav">
+    <button class="btn" data-act="obFinishAccount">${I.shield} ${saveLabel()}</button>
+    <button class="btn alt" data-act="obFinish">Open my board</button>
+  </div>` : '<div class="ob-nav"><button class="btn" data-act="obFinish">Open my board</button></div>'}`;
 }
 
 export function onboarding(ob, s, D) {

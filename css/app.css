@@ -442,3 +442,10 @@ label.field textarea { width: 100%; font: inherit; font-size: 16px; padding: 13p
 .tap.danger b { color: var(--red); }
 .card.conflict { display: flex; flex-direction: column; gap: 4px; padding: 14px; }
 .card.conflict b { font-size: 20px; }
+
+/* onboarding: optional account offer on the last step */
+.ob-offer { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; }
+.ob-offer b { display: block; margin-bottom: 3px; }
+.ob-offer small { color: var(--muted); line-height: 1.4; }
+.ob-nav .btn .ico { width: 18px; height: 18px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }

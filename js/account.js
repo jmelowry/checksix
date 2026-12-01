@@ -3,7 +3,7 @@
 // If the server copy changed on another device while this one also has unsaved changes, we ask.
 const KEY = 'checksix.account.v1';
 let acct = { signedIn: false, handle: null, syncedAt: null, dirty: false, lastSync: null, status: 'idle' };
-import { creationOptions, requestOptions, credJSON } from './passkey.js';
+import { creationOptions, requestOptions, credJSON, withCreateHints, withGetHints, signalUnknown, signalAccepted, signalDetails } from './passkey.js';
 
 let deps;               // { store, onChange, onConflict, toast }
 let timer = null;
@@ -22,26 +22,23 @@ async function api(path, { method = 'GET', body } = {}) {
 }
 const err = (r, fallback) => new Error(r.data?.error || fallback);
 
-// Keep the passkey's label in the user's password manager in step with their callsign, where the
-// browser supports it (Signal API). Silently does nothing elsewhere.
-async function renamePasskey(d) {
-  try {
-    if (d?.userId && d?.rpId && PublicKeyCredential.signalCurrentUserDetails) {
-      const name = `Check Six · ${d.handle}`;
-      await PublicKeyCredential.signalCurrentUserDetails({ rpId: d.rpId, userId: d.userId, name, displayName: name });
-    }
-  } catch { /* optional */ }
+// Keep the user's password manager in step (Signal API, where supported): the passkey's label follows
+// the callsign, and passkeys this account no longer has are dropped.
+function syncPasswordManager(d) {
+  if (!d?.userId || !d?.rpId) return;
+  signalDetails(d.rpId, d.userId, `Check Six · ${d.handle}`);
+  if (d.credentialIds) signalAccepted(d.rpId, d.userId, d.credentialIds);
 }
 
 // ---- account actions ----
 export async function createAccount() {
   const o = await api('/api/auth/register/options', { method: 'POST' });
   if (!o.ok) throw err(o, 'Could not start sign-up');
-  const cred = await navigator.credentials.create({ publicKey: creationOptions(o.data) });
+  const cred = await navigator.credentials.create({ publicKey: creationOptions(withCreateHints(o.data)) });
   const v = await api('/api/auth/register/verify', { method: 'POST', body: credJSON(cred) });
   if (!v.ok) throw err(v, 'Could not create the account');
   set({ signedIn: true, handle: v.data.handle, syncedAt: null, dirty: true });
-  renamePasskey(v.data);
+  syncPasswordManager(v.data);
   await push({ force: true });
   return v.data.handle;
 }
@@ -50,11 +47,13 @@ export async function createAccount() {
 export async function signIn() {
   const o = await api('/api/auth/login/options', { method: 'POST' });
   if (!o.ok) throw err(o, 'Could not start sign-in');
-  const cred = await navigator.credentials.get({ publicKey: requestOptions(o.data) });
+  const cred = await navigator.credentials.get({ publicKey: requestOptions(withGetHints(o.data)) });
   const v = await api('/api/auth/login/verify', { method: 'POST', body: credJSON(cred) });
+  // A passkey for a deleted account: tell the password manager so it stops offering it.
+  if (v.status === 404 && v.data?.unknownCredential) signalUnknown(o.data.rpId, cred.id);
   if (!v.ok) throw err(v, 'Could not sign in');
   set({ signedIn: true, handle: v.data.handle, syncedAt: null });
-  renamePasskey(v.data);
+  syncPasswordManager(v.data);
   const server = v.data.board;
   const local = deps.store.get();
   if (!server) { set({ dirty: true }); await push({ force: true }); return 'pushed'; }
@@ -68,7 +67,7 @@ export async function rollName() {
   const r = await api('/api/account/name', { method: 'POST' });
   if (!r.ok) throw err(r, 'Could not change your name');
   set({ handle: r.data.handle });
-  renamePasskey(r.data);
+  syncPasswordManager(r.data);
   return r.data.handle;
 }
 
@@ -80,6 +79,7 @@ export async function signOut() {
 export async function deleteAccount() {
   const r = await api('/api/account', { method: 'DELETE' });
   if (!r.ok) throw err(r, 'Could not delete the account');
+  (r.data.credentialIds || []).forEach((id) => signalUnknown(r.data.rpId, id));
   set({ signedIn: false, handle: null, syncedAt: null, dirty: false, lastSync: null });
 }
 

@@ -33,5 +33,5 @@ export async function onRequestPost({ request, env }) {
   const headers = new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   headers.append('set-cookie', session);
   headers.append('set-cookie', clearChallenge());
-  return new Response(JSON.stringify({ handle, userId, rpId: rpID, board: null }), { headers });
+  return new Response(JSON.stringify({ handle, userId, rpId: rpID, credentialIds: [c.id], board: null }), { headers });
 }

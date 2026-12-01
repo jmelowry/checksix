@@ -1,5 +1,6 @@
 import { I, KIND_ICON } from '../icons.js';
 import * as account from '../account.js';
+import { saveLabel, signInLabel } from '../passkey.js';
 import * as telemetry from '../telemetry.js';
 import { BUCKETS, LOCATIONS, SLOTS, esc, money, pad, ago, gateLabel, storyDone, unlocked, owns, fuzzyFind, normText } from '../logic.js';
 
@@ -124,9 +125,20 @@ export const sheets = {
       Unofficial fan-made tool. Not affiliated with or endorsed by Rockstar Games or Take-Two.</p>
     <div class="sheet-actions"><button class="btn alt danger" data-act="reset">Reset board</button><button class="btn alt" data-act="closeSheet">Close</button></div>`,
 
+  passkeyInfo: () => `${grab}
+    <h3>No password needed</h3>
+    <p class="foot" style="margin-top:-6px">Check Six never asks for an email or a password. When you save, your device creates a <b>passkey</b>: a sign-in key kept in the password manager you already use, like Apple Passwords, Google Password Manager or 1Password. You unlock it the way you unlock your phone.</p>
+    <ul class="group flat">
+      <li><span class="tile t-aqua">${I.check}</span><div class="grow"><b>Nothing to remember or type</b><small>Saving and signing in are a tap plus Face ID, a fingerprint or your device PIN.</small></div></li>
+      <li><span class="tile t-aqua">${I.check}</span><div class="grow"><b>Follows you</b><small>Your password manager syncs it, so a new phone or computer signs in with one tap. Signing in on a computer can also use your phone by scanning a code.</small></div></li>
+      <li><span class="tile t-aqua">${I.check}</span><div class="grow"><b>Can't be phished</b><small>It only works on this site, and there's no password to leak.</small></div></li>
+      <li><span class="tile t-aqua">${I.check}</span><div class="grow"><b>Yours to delete</b><small>Delete the account any time from the app's menu. Your board stays on your device either way.</small></div></li>
+    </ul>
+    <div class="sheet-actions"><button class="btn alt" data-act="closeSheet">Got it</button></div>`,
+
   deleteAccount: () => `${grab}
     <h3>Delete account?</h3>
-    <p class="foot" style="margin-top:-6px">This permanently removes your account, its passkey record, sessions, saved board and any feedback you sent from our server. The board on this device stays. You can also delete the passkey from your password manager afterwards.</p>
+    <p class="foot" style="margin-top:-6px">This permanently removes your account, saved board, sign-in sessions and any feedback you sent from the server. The board on this device stays. If your password manager supports it, the saved Check Six passkey is removed too; if it's still listed, you can delete it there.</p>
     <div class="sheet-actions">${close}<button class="btn danger-solid" data-act="deleteAccount">Delete for good</button></div>`,
 
   conflict: (s, D, server) => {
@@ -166,7 +178,8 @@ function accountRows() {
        <li class="tap" tabindex="0" role="button" data-act="feedback"><span class="tile t-sun">${I.star}</span><div class="grow"><b>Send feedback</b><small>Ideas, bugs or data fixes</small></div>${I.chevron}</li>
        <li class="tap" tabindex="0" role="button" data-act="signOut"><span class="tile t-dim">${I.power}</span><div class="grow"><b>Sign out</b><small>Your board stays on this device</small></div>${I.chevron}</li>
        <li class="tap danger" tabindex="0" role="button" data-act="confirmDelete"><span class="tile t-red">${I.x}</span><div class="grow"><b>Delete account</b></div>${I.chevron}</li>`
-    : `<li class="tap" tabindex="0" role="button" data-act="createAccount"><span class="tile t-sun">${I.shield}</span><div class="grow"><b>Save to an account</b><small>Optional. Uses a passkey (Face ID or Touch ID): no email, no password. Your board follows you to other devices.</small></div>${I.chevron}</li>
-       <li class="tap" tabindex="0" role="button" data-act="signIn"><span class="tile t-dim">${I.lock}</span><div class="grow"><b>Sign in with a passkey</b><small>Already have an account? Sending feedback needs one too.</small></div>${I.chevron}</li>`;
+    : `<li class="tap" tabindex="0" role="button" data-act="createAccount"><span class="tile t-sun">${I.shield}</span><div class="grow"><b>${saveLabel()}</b><small>Optional account, no email or password. Your board follows you to your other devices.</small></div>${I.chevron}</li>
+       <li class="tap" tabindex="0" role="button" data-act="signIn"><span class="tile t-dim">${I.lock}</span><div class="grow"><b>${signInLabel()}</b><small>Already saved your board? Sending feedback needs an account too.</small></div>${I.chevron}</li>
+       <li class="tap" tabindex="0" role="button" data-act="sheet" data-arg="passkeyInfo"><span class="tile t-dim">${I.eye}</span><div class="grow"><b>How does that work?</b><small>No password to remember. Here's what's saved.</small></div>${I.chevron}</li>`;
   return `<ul class="group">${acct}${stats}</ul>`;
 }

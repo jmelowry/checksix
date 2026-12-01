@@ -1,6 +1,6 @@
 // Check Six admin console. Plain JS, no build. Every call goes to /api/admin/*, which checks the
 // passkey session against ADMIN_USER_IDS on the server; this page itself holds nothing secret.
-import { requestOptions, credJSON } from '../js/passkey.js';
+import { requestOptions, credJSON, withGetHints } from '../js/passkey.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -128,7 +128,7 @@ async function route() {
 async function signIn() {
   try {
     const o = await fetch('/api/auth/login/options', { method: 'POST', credentials: 'same-origin' }).then((r) => r.json());
-    const cred = await navigator.credentials.get({ publicKey: requestOptions(o) });
+    const cred = await navigator.credentials.get({ publicKey: requestOptions(withGetHints(o)) });
     const r = await fetch('/api/auth/login/verify', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(credJSON(cred)) });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Sign-in failed');
     route();

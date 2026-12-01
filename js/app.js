@@ -203,6 +203,10 @@ const actions = {
     window.scrollTo(0, 0);
   },
 
+  // Finish setup first so the account starts with the finished board, then ask for the passkey.
+  // Cancelling the prompt just leaves you on your board; the menu offers it again later.
+  obFinishAccount: () => { actions.obFinish(); actions.createAccount(); },
+
   clearSlot: (n) => { closeSheet(); withUndo(`Cleared slot ${pad(n)}`, (s) => { s.saves[n - 1].stamp = null; }); },
 
   exportCard: async () => {
@@ -285,8 +289,10 @@ function refreshMenu() {
   if (document.querySelector('#sheet [data-sheet="menu"]')) openSheet(sheets.menu(store.get(), D, null, env));
 }
 function passkeyError(e) {
-  if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') return toast('Cancelled');
-  toast(e?.message || 'Passkey failed');
+  // NotAllowedError covers both "cancelled" and "timed out" in every browser; keep it gentle.
+  if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') return toast('No problem. You can do this any time from the menu.');
+  if (e?.name === 'SecurityError' || e?.name === 'NotSupportedError') return toast('This browser can\'t save a passkey here. Try Safari, Chrome or your password manager\'s app.');
+  toast(e?.message || 'Something went wrong. Try again from the menu.');
 }
 
 // Add sheet helpers (the sheet is static HTML; only the suggestion list re-renders while typing).
